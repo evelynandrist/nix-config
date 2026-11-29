@@ -17,7 +17,12 @@ let
 in {
   services.ollama = {
     enable = true;
-    package = pkgs.ollama-cuda;
+    # TEMP(flake-update): from nixpkgs master. In nixpkgs 78cc855
+    # (2026-11-27) ollama-cuda fails to build (nvml.h missing); master has
+    # the fix and the CUDA cache has its build. Back to pkgs.ollama-cuda
+    # once the cache has that one: compiling it here ran dellserver out
+    # of memory.
+    package = pkgs.master.ollama-cuda;
     # A fixed user, so the files in /persist keep their owner.
     user = "ollama";
     inherit home;

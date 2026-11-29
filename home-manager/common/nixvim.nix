@@ -5,7 +5,10 @@
     commitlint
     eslint_d
     golangci-lint
-    hadolint
+    # TEMP(flake-update): hadolint does not build in nixpkgs 78cc855
+    # (2026-11-27) or master, its Haskell dependencies spdx and
+    # language-docker fail.
+    # hadolint
     html-tidy
     luajitPackages.luacheck
     markdownlint-cli
@@ -89,9 +92,6 @@
       syntax on
       filetype plugin on
       set hidden
-
-      let g:himalaya_folder_picker = 'telescope'
-      let g:himalaya_folder_picker_telescope_preview = 1
     '';
 
     plugins = {
@@ -237,7 +237,6 @@
     extraPlugins = [
       pkgs.vimPlugins."headlines-nvim"
       pkgs.vimPlugins."kmonad-vim"
-      pkgs.vimPlugins."himalaya-vim9"
     ];
 
     extraConfigLua = ''
