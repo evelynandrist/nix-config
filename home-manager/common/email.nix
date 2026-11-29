@@ -1,11 +1,6 @@
 { config, lib, pkgs, inputs, ... }: {
-  programs.himalaya.enable = true;
-
   accounts.email.accounts."evelyn" = {
     address = "evelyn@andrist.dev";
-    himalaya = {
-      enable = true;
-    };
     imap = {
       host = "mail.andrist.dev";
       port = 993;
