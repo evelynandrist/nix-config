@@ -160,7 +160,7 @@ in {
   # for the MCP server in repos/personal-finances. The one secret this user
   # can read: Actual has no narrower login, so only that MCP server's
   # read-only switch keeps a session from writing to the budget.
-  sops.secrets."actual/server_password".owner = "agent";
+  sops.secrets."actual_mcp/server_password".owner = "agent";
 
   # A user unit for every user with a session, which only `agent` has from
   # boot. setSocketVariable stays off: it would point Evelyn's `docker` at
