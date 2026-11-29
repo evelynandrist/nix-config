@@ -5,7 +5,7 @@
     commitlint
     eslint_d
     golangci-lint
-    hadolint
+    # hadolint  # does not build in nixpkgs 78cc855 (2026-11-27) or master: its Haskell dependencies spdx and language-docker fail. Put back when it builds.
     html-tidy
     luajitPackages.luacheck
     markdownlint-cli
