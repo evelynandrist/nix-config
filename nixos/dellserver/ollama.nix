@@ -17,7 +17,11 @@ let
 in {
   services.ollama = {
     enable = true;
-    package = pkgs.ollama-cuda;
+    # From nixpkgs master: in nixpkgs 78cc855 (2026-11-27) ollama-cuda
+    # fails to build (nvml.h missing), master has the fix and the CUDA
+    # cache has its build. Compiling it here ran dellserver out of memory.
+    # Back to pkgs.ollama-cuda once that builds again.
+    package = pkgs.master.ollama-cuda;
     # A fixed user, so the files in /persist keep their owner.
     user = "ollama";
     inherit home;
