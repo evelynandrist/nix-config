@@ -9,9 +9,11 @@
 # It then starts a T3 thread (`t3 thread start`, in a worktree at that
 # commit) and the agent takes over: it reports what in the bump matters,
 # with the link that opens the pull request, and fixes mechanical breakage
-# on the branch when a host does not build. The thread's push notification
-# is what announces the bump. The bump itself needs no Claude: a week
-# without T3 still gets its branch.
+# on the branch when a host does not build. A package it had to drop or
+# take from pkgs.master is marked "TEMP(flake-update)", and each week's
+# thread first puts those back where they build again. The thread's push
+# notification is what announces the bump. The bump itself needs no
+# Claude: a week without T3 still gets its branch.
 #
 # It never touches main: main only changes through a pull request. The bump
 # lands when Evelyn opens a PR for the branch and merges it. The hosts then
@@ -120,17 +122,27 @@ in {
 
       Do this, then report to Evelyn, short:
 
-      1. If a host does not build, fix mechanical breakage only: a renamed or
+      1. Undo the workarounds of earlier bumps that are no longer needed:
+         grep the repo for "TEMP(flake-update)". Each marks a package that
+         was dropped or taken from pkgs.master because it did not build.
+         Put it back the way its comment says, and keep that when the
+         hosts still build, as a commit of its own. Never compile a CUDA
+         package to find out (ollama.nix says why): check with
+         "nix build --dry-run" that it would be fetched, not built.
+      2. If a host does not build, fix mechanical breakage only: a renamed or
          removed option, a moved or renamed package. Make it a commit of its
          own on top of the bump and build again. What changes behaviour or
          touches data (a major version of a service, a migration, a changed
          default) is not yours to decide: report it and leave it to Evelyn.
-      2. Say what in the bump matters for the hosts. Compare each host's
+         A package that fails to build upstream may be dropped or taken
+         from pkgs.master, marked with a comment "TEMP(flake-update): <why,
+         and what to put back>". Say so in the report.
+      3. Say what in the bump matters for the hosts. Compare each host's
          system on main and on this commit with "nix store diff-closures" and
          name the major version jumps of the services the hosts run. Leave
          out the rest.
-      3. Push a fix with: git push origin HEAD:${branch}
-      4. End with the link that opens the pull request:
+      4. Push a fix with: git push origin HEAD:${branch}
+      5. End with the link that opens the pull request:
          https://github.com/${repo}/compare/main...${branch}?quick_pull=1&title=<title>&body=<body>
 
       A test deploy before the merge is there when Evelyn asks for it: she
