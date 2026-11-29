@@ -19,6 +19,8 @@
 #                   and merging one needs a GitHub login). It also logs in
 #                   to the nixbook as Evelyn (home-manager/nixbook/ssh.nix).
 #   repos/          clones.  worktrees/  T3's worktrees (set in T3 settings).
+#                   repos/personal-finances is in the backup: it has no
+#                   remote, every other clone can be fetched again.
 #   .t3/tools/      the headless Chrome behind T3's browser (the agent's
 #                   preview_* tools). T3 downloads it itself, pinned by
 #                   version and hash, so it only changes with t3code.
@@ -154,6 +156,12 @@ in {
     packages = [ t3code pkgs.claude-code ];
   };
 
+  # The login of Evelyn's Actual Budget server (nixserver/actual-budget.nix),
+  # for the MCP server in repos/personal-finances. The one secret this user
+  # can read: Actual has no narrower login, so only that MCP server's
+  # read-only switch keeps a session from writing to the budget.
+  sops.secrets."actual_mcp/server_password".owner = "agent";
+
   # A user unit for every user with a session, which only `agent` has from
   # boot. setSocketVariable stays off: it would point Evelyn's `docker` at
   # a daemon of her own instead of telling her to use sudo.
@@ -232,10 +240,11 @@ in {
   # Without fonts every page renders in one fallback face.
   fonts.enableDefaultPackages = true;
 
-  # The two settings files and the skills written by hand. Listed only when
-  # they exist: a missing path makes restic fail the whole run.
+  # The two settings files, the skills written by hand and the one repo
+  # without a remote. Listed only when they exist: a missing path makes
+  # restic fail the whole run.
   services.restic.backups.cranium.dynamicFilesFrom = ''
-    for f in ${userdata}/settings.json ${userdata}/keybindings.json ${home}/.claude/skills/*; do
+    for f in ${userdata}/settings.json ${userdata}/keybindings.json ${home}/.claude/skills/* ${home}/repos/personal-finances; do
       case "$f" in */synced) continue ;; esac
       [ -e "$f" ] && echo "$f"
     done
