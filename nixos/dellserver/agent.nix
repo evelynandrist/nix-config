@@ -104,10 +104,10 @@ let
   uid = 1002;
   home = "/home/agent";
   userdata = "${home}/.t3/userdata";
-  # t3code 0.1.12 from NixOS/nixpkgs#589125 while nixpkgs is behind it. The
-  # newer of the two wins, so nixpkgs takes over by itself once a flake
-  # update brings 0.1.12 or later. From then on this and the input
-  # nixpkgs-t3code in flake.nix are unused and can be deleted.
+  # TEMP(flake-update): t3code 0.1.12 from NixOS/nixpkgs#589125 while
+  # nixpkgs is behind it. The newer of the two wins, so nixpkgs takes over
+  # by itself once a flake update brings 0.1.12 or later. From then on
+  # this and the input nixpkgs-t3code in flake.nix are unused: delete both.
   t3codePinned = (import inputs.nixpkgs-t3code {
     system = pkgs.stdenv.hostPlatform.system;
     config.allowUnfree = true;
