@@ -50,7 +50,7 @@
 #
 # The one GitHub token it has lets T3 show and open pull requests in the work
 # repos: a fine-grained token whose resource owner is the work organisation
-# (pull requests and actions read/write; contents and commit statuses
+# (pull requests read/write; actions, contents and commit statuses
 # read). Such a token cannot write outside that organisation, and without
 # contents write it cannot merge there either. Evelyn pastes it in the T3
 # app under Settings, Source control & issues; T3 keeps it in
