@@ -115,7 +115,18 @@ let
   t3codeNewest =
     if lib.versionOlder pkgs.t3code.version t3codePinned.version
     then t3codePinned else pkgs.t3code;
+  # TEMP(flake-update): a fine-grained token cannot read check runs (GitHub
+  # has no Checks permission for it), and T3 then fails to open any pull
+  # request that has them (pingdotgg/t3code#22966). The patch is
+  # pingdotgg/t3code#22987 without its tests, adapted to 0.1.12: the read
+  # is retried with the overall check state only. Delete this and the patch
+  # file once t3code has the fix; an update the patch no longer applies to
+  # fails the build.
+  t3codeUnwrapped = t3codeNewest.unwrapped.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./t3code-unreadable-checks.patch ];
+  });
   t3codeBase = t3codeNewest.override {
+    t3code-unwrapped = t3codeUnwrapped;
     enableClaude = true;
     enableCodex = false;
     # T3 talks to GitHub itself with the token from its settings (see the
