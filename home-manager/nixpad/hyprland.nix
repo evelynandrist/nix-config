@@ -307,6 +307,8 @@ in {
     settings = {
       monitor = [
         { output = "DP-1"; mode = "2560x1440@74.97"; position = "0x0"; scale = 1.25; }
+        # Work monitor: centred above eDP-1 without moving it, hence the negative y.
+        { output = "desc:Hewlett Packard HP E242 CN465114GY"; mode = "1920x1200@59.95"; position = "64x-48"; scale = 1; }
         { output = "eDP-1"; mode = "3840x2400@60.00"; position = "256x1152"; scale = 2.5; }
         { output = ""; mode = "highres"; position = "auto"; scale = 2.5; }
       ];
