@@ -43,13 +43,14 @@ let
     gtk = "gtk.css";
     zathura = "zathura";
     vimiv = "vimiv";
-    t3 = "t3.css";
   };
 
   # Both Zen profiles' userChrome.css: the see-through page area, then the
   # colours.
   zenTemplate = pkgs.writeText "zen.css"
     (import ./zen-transparent-content.nix + builtins.readFile ./theme/zen.css);
+
+  t3Template = pkgs.writeText "t3.css" (import ./theme/t3.nix { inherit lib; });
 
   matugenConfig = (pkgs.formats.toml { }).generate "matugen.toml" {
     config.custom_colors = lib.mapAttrs (_: color: { inherit color; blend = true; }) {
@@ -65,6 +66,7 @@ let
       output_path = "${state}/${file}";
     }) templates // {
       zen = { input_path = "${zenTemplate}"; output_path = "${state}/zen.css"; };
+      t3 = { input_path = "${t3Template}"; output_path = "${state}/t3.css"; };
     };
   };
 
