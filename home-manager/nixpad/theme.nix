@@ -15,17 +15,20 @@
 # and rainbow; they are at the end of the picker. fidelity and content turn
 # yellow white, expressive and fruit-salad turn red blue.
 #
-# Generated files live in ~/.local/state/theme, the chosen wallpaper and
-# scheme type with them. Activation regenerates them from the current
+# Generated files live in ~/.local/state/theme, with the scheme type and a
+# copy of the chosen wallpaper: logging in and restoring never touch the
+# Share, so they work away from home too. Activation regenerates them from the current
 # wallpaper, so a fresh home or a changed template is never left without.
 { config, lib, pkgs, ... }:
 let
   state = "${config.xdg.stateHome}/theme";
 
   # Searched in this order; a name found twice is shown once, from the
-  # first directory.
+  # first directory. The Share (nixos/nixpad/configuration.nix) is mounted
+  # on access; away from home it gives up after 5 s and the picker shows
+  # only the wallpapers in the repo.
   wallpaperDirs = [
-    "${config.home.homeDirectory}/Pictures/wallpapers"
+    "/mnt/neocortexshare/wallpapers"
     "${./wallpapers}"
   ];
   defaultWallpaper = ./wallpapers/sea-of-clouds.jpg;
@@ -107,8 +110,10 @@ let
 
       current() {
         local w
-        w=$(cat "$state/wallpaper" 2>/dev/null || true)
-        if [ -r "$w" ]; then echo "$w"; else echo ${defaultWallpaper}; fi
+        for w in "$state"/wallpaper.*; do
+          [ -r "$w" ] && { echo "$w"; return; }
+        done
+        echo ${defaultWallpaper}
       }
 
       generate() {
@@ -118,7 +123,6 @@ let
         # Without --source-color-index matugen asks which colour to use.
         matugen image "$1" -c ${matugenConfig} -t "scheme-$scheme" -m dark \
           --source-color-index 0 -q
-        printf '%s\n' "$1" > "$state/wallpaper"
       }
 
       reload() {
@@ -128,9 +132,14 @@ let
       }
 
       apply() {
-        awww img "$1" --transition-type grow --transition-pos center \
+        local w="$state/wallpaper.''${1##*.}"
+        mkdir -p "$state"
+        cp "$1" "$state/new"
+        rm -f "$state"/wallpaper.*
+        mv "$state/new" "$w"
+        awww img "$w" --transition-type grow --transition-pos center \
           --transition-duration 1.2 --transition-fps 60 &
-        generate "$1"
+        generate "$w"
         reload
         wait
       }
