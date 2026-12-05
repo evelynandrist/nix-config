@@ -159,6 +159,14 @@ let
         --set-default T3CODE_CLERK_CLI_OAUTH_CLIENT_ID hzxSgY2cH10sDU2r
     '';
   };
+
+  # nixpad's tunnel key (home-manager/nixpad/t3-tunnel.nix): no shell, no
+  # agent forwarding, only these ports on localhost.
+  tunnelPorts = import ./t3-tunnel-ports.nix;
+  tunnelKey = lib.concatStringsSep "," ([ "restrict" "port-forwarding" ]
+    ++ map (p: ''permitopen="localhost:${toString p}"'')
+      (lib.range tunnelPorts.first tunnelPorts.last))
+    + " ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFtSFnFms6gf/c3s4ksziPDpKD27AG2FcKzfCyzC5Z4V t3-tunnel";
 in {
   # The user itself, its key on the other hosts and its sudo rules:
   # ../common/agent-access.nix
@@ -169,6 +177,7 @@ in {
     linger = true;
     openssh.authorizedKeys.keys = [
       "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIOmZZyhqDHkirDFXCoT9sw008Mj0GwlD9qv9M51MONQKAAAAC3NzaDp5dWJpa2V5 yubikey-main"
+      tunnelKey
     ];
     # claude-code too: t3code puts it only on its own wrapper's PATH, and
     # `claude auth login` is run in a shell

@@ -21,7 +21,9 @@ in {
     ./waybar.nix
     ./zsh.nix
     ./ssh.nix
-    ./deskflow.nix
+    ./devices.nix
+    ./files.nix
+    ./t3-tunnel.nix
     ./wofi.nix
     # ./firefox.nix
     ./zen-browser.nix

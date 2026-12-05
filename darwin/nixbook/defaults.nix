@@ -7,7 +7,7 @@
     dock = {
       autohide = true;
       show-recents = false;
-      # disable hot corners because of deskflow
+      # no hot corners
       wvous-tl-corner = 1;
       wvous-tr-corner = 1;
       wvous-bl-corner = 1;

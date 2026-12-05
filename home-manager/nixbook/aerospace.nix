@@ -8,8 +8,8 @@
     terminal = "${pkgs.kitty}/bin/kitty --single-instance";
     fileManager = "/usr/bin/open -a Finder";
     browser = "/usr/bin/open -a Safari";
-    # Spotlight (Cmd+Space, reachable through Deskflow's Ctrl->Cmd mapping)
-    # already covers this, and there is no emacs on the Mac.
+    # Spotlight (Cmd+Space) already covers this, and there is no emacs on
+    # the Mac.
     menu = null;
     editor = null;
   };
@@ -33,8 +33,6 @@
       default-root-container-layout = "tiles";
       default-root-container-orientation = "auto";
 
-      # Deskflow forwards Ctrl as Cmd, so Cmd+Tab still reaches macOS app
-      # switching; keep AeroSpace out of the way of it.
       "on-focus-changed" = [ "move-mouse window-lazy-center" ];
     };
   };

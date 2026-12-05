@@ -62,7 +62,7 @@ in {
     menu = "wofi --normal-window --show drun --terminal kitty --allow-images --lines 10";
     editor = "emacsclient -c -a \"emacs\"";
     browser = "zen-beta";
-    fileManager = "pcmanfm";
+    fileManager = "kitty yazi";
   };
 
   keymap.modes = {

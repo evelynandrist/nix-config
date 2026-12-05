@@ -90,7 +90,7 @@ in {
           format-ethernet = "󰈀";
           format-disconnected = "󰖪";
           tooltip-format = "{ifname} ({essid}): {ipaddr}";
-          on-click = floating "kitty 'sh -c \"$HOME/.config/color-sequences.sh & nmtui\"'";
+          on-click = floating config.keymap.apps.wifi;
         };
 
         "hyprland/submap" = {
@@ -266,7 +266,7 @@ in {
         bluetooth = {
           format = "󰂯";
           format-disabled = "󰂲";
-          on-click = floating "kitty 'sh -c \"$HOME/.config/color-sequences.sh & bluetuith\"'";
+          on-click = floating config.keymap.apps.bluetooth;
           on-click-right = "rfkill toggle bluetooth";
           tooltip-format = "{}";
         };

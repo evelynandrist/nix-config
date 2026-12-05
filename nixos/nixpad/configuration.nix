@@ -33,10 +33,6 @@
 	pkgs.xdg-desktop-portal-gtk
       ];
     config.common.default = "*";
-    # "*" should already resolve InputCapture to hyprland, which is the only
-    # implementer, but Deskflow's whole Wayland path hangs off this portal —
-    # so pin it rather than leave the resolution to chance.
-    config.common."org.freedesktop.impl.portal.InputCapture" = [ "hyprland" ];
   };
 
   fileSystems."/mnt/rimonssd" = {
@@ -189,6 +185,13 @@
 
   hardware.bluetooth.enable = true; # enables support for Bluetooth
   hardware.bluetooth.powerOnBoot = true; # powers up the default Bluetooth controller on boot
+  # Apple's vendor ID: LibrePods needs it for the AirPods to stay connected
+  # to the phone and nixpad at once (home-manager/nixpad/devices.nix, an
+  # experiment). Devices may need pairing again after this changes.
+  hardware.bluetooth.settings.General.DeviceID = "bluetooth:004C:0000:0000";
+
+  # for udiskie (home-manager/nixpad/devices.nix)
+  services.udisks2.enable = true;
 
   # Some programs need SUID wrappers, can be configured further or are
   # started in user sessions.
@@ -350,7 +353,6 @@
   networking.firewall = {
     allowedTCPPorts = [
       22 # ssh
-      24800 # deskflow
     ];
     # wireguard trips rpfilter up
     checkReversePath = false;
