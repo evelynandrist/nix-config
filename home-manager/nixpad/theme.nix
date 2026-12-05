@@ -42,6 +42,7 @@ let
     gtk = "gtk.css";
     zathura = "zathura";
     vimiv = "vimiv";
+    t3 = "t3.css";
   };
 
   matugenConfig = (pkgs.formats.toml { }).generate "matugen.toml" {
@@ -270,6 +271,10 @@ in {
   '';
 
   programs.hyprlock.settings.source = [ "${state}/hyprlock.conf" ];
+
+  # A link, not an @import: Zen does not follow an import to a file there.
+  home.file."${config.programs.zen-browser.profilesPath}/${config.programs.zen-browser.profiles.t3.path}/chrome/userContent.css".source =
+    config.lib.file.mkOutOfStoreSymlink "${state}/t3.css";
 
   programs.zathura.extraConfig = "include ${state}/zathura";
 

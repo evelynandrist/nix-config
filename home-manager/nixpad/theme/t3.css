@@ -1,0 +1,10 @@
+/* userContent.css of the Zen profile t3 imports this when the T3 window
+   starts. It sets the accent of this one T3 client: T3's own theme, and
+   T3 in any other browser, stay as they are. */
+@-moz-document domain("t3.internal.qwt.ch") {
+  :root, :root.dark {
+    --primary: {{colors.primary.default.hex}} !important;
+    --primary-foreground: {{colors.on_primary.default.hex}} !important;
+    --ring: {{colors.primary.default.hex}} !important;
+  }
+}
