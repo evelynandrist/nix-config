@@ -17,9 +17,11 @@ let
     "color-mix(in srgb, ${c mode a} ${toString percent}%, ${c mode b})";
 
   vars = mode: let c' = c mode; see' = see mode; mix' = mix mode; in {
-    canvas = see' 70 "surface";
-    chrome = see' 70 "surface";
-    toolbar = see' 70 "surface";
+    # Only the page itself (html, through chrome) is tinted; what lies on
+    # it is transparent, or the layers would add up to nearly solid.
+    canvas = "transparent";
+    chrome = see' 65 "surface";
+    toolbar = "transparent";
     toolbar-foreground = c' "on_surface";
     toolbar-border = see' 60 "outline_variant";
     toolbar-control = see' 60 "surface_container_high";
@@ -51,7 +53,7 @@ let
     message-action-foreground = c' "on_primary";
     message-action-hover = mix' 85 "primary" "on_primary";
 
-    sidebar = "color-mix(in srgb, ${mix' 40 "primary_container" "surface"} 70%, transparent)";
+    sidebar = "color-mix(in srgb, ${mix' 50 "primary_container" "surface"} 40%, transparent)";
     sidebar-foreground = c' "on_primary_container";
     sidebar-muted-foreground = c' "on_surface_variant";
     sidebar-border = see' 50 "outline_variant";
@@ -90,6 +92,8 @@ let
   '';
 in ''
   @-moz-document domain("t3.internal.qwt.ch") {
+  /* html and body both paint chrome; once is enough. */
+  body { background-color: transparent !important; }
   ${block ":root:not(.dark)" "light"}
   ${block ":root.dark" "dark"}
   }
