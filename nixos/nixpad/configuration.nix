@@ -224,11 +224,6 @@
 
   hardware.bluetooth.enable = true; # enables support for Bluetooth
   hardware.bluetooth.powerOnBoot = true; # powers up the default Bluetooth controller on boot
-  # Apple's vendor ID: LibrePods needs it for the AirPods to stay connected
-  # to the phone and nixpad at once (home-manager/nixpad/devices.nix, an
-  # experiment). Devices may need pairing again after this changes.
-  hardware.bluetooth.settings.General.DeviceID = "bluetooth:004C:0000:0000";
-
   # for udiskie (home-manager/nixpad/devices.nix)
   services.udisks2.enable = true;
 

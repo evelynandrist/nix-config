@@ -71,7 +71,7 @@ in {
             warning = 70;
             critical = 90;
           };
-          on-click = floating "kitty 'sh -c \"$HOME/.config/color-sequences.sh & htop\"'";
+          on-click = floating config.keymap.apps.top;
         };
 
         memory = {
@@ -81,7 +81,7 @@ in {
             warning = 70;
             critical = 90;
           };
-          on-click = floating "kitty 'sh -c \"$HOME/.config/color-sequences.sh & htop\"'";
+          on-click = floating config.keymap.apps.top;
         };
 
         network = {
@@ -249,7 +249,7 @@ in {
           format = "{icon} {temperatureC}°";
           format-icons = [ "" "" "" ];
           tooltip = false;
-          on-click = floating "kitty 'sh -c \"$HOME/.config/color-sequences.sh & watch sensors\"'";
+          on-click = floating config.keymap.apps.sensors;
         };
 
         tray = {

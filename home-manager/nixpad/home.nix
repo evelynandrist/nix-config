@@ -21,6 +21,7 @@ in {
     ./waybar.nix
     ./zsh.nix
     ./ssh.nix
+    ./t3.nix
     ./devices.nix
     ./files.nix
     ./t3-tunnel.nix

@@ -10,8 +10,13 @@
 let
   exec = cmd: "hl.dsp.exec_cmd(${lib.generators.toLua { } cmd})";
   floating = cmd: "hl.dsp.exec_cmd(${lib.generators.toLua { } cmd}, { float = true })";
-  # color-sequences.sh gives the terminal the theme's palette.
-  tui = cmd: "kitty sh -c '$HOME/.config/color-sequences.sh; exec ${cmd}'";
+  # A TUI in a small kitty. kitty has no palette of its own here:
+  # color-sequences.sh sets it, and must finish before the TUI draws.
+  tui = cmd: lib.concatStringsSep " " [
+    "kitty -o remember_window_size=no"
+    "-o initial_window_width=100c -o initial_window_height=30c"
+    "sh -c '$HOME/.config/color-sequences.sh; exec ${cmd}'"
+  ];
 
   # Taking the AirPods over from the phone often fails the first few times;
   # retrying is all it takes. Found by name so no address is in this repo.
@@ -34,9 +39,12 @@ let
 in {
   home.packages = [ airpods-connect pkgs.librepods ];
 
+  # The bar's clicks use these too (waybar.nix).
   keymap.apps = {
     wifi = tui "nmtui";
     bluetooth = tui "bluetuith";
+    top = tui "htop";
+    sensors = tui "watch sensors";
   };
 
   keymap.binds = [
@@ -58,9 +66,11 @@ in {
     ];
   };
 
-  # An experiment: LibrePods (noise control, ear detection, battery in the
-  # tray) and, with the Apple vendor ID in configuration.nix, the AirPods on
-  # the phone and nixpad at the same time. Drop both if that does not work.
+  # LibrePods: noise control, ear detection and battery in the tray. Its
+  # "Cross-Device Connectivity with Android" setting makes the phone let go
+  # of the AirPods when nixpad starts playing, with LibrePods on the phone
+  # too. Two devices at once would need "Act as an Apple device" on the
+  # phone, which needs root, so not here.
   systemd.user.services.librepods = {
     Unit = {
       Description = "LibrePods (AirPods)";
