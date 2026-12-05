@@ -33,8 +33,8 @@ let
   };
   aKey = k: let l = lib.toLower k; in keyNames.${l} or l;
 
-  # Deskflow maps Super -> Option, so `mod` is alt here and the chord lands on
-  # the same physical key as on nixpad.
+  # `mod` is alt (Option) here, so Cmd stays with macOS. It dates from when
+  # Deskflow sent nixpad's Super to the Mac as Option.
   modsPrefix = mods:
     lib.concatMapStrings (m: (if m == "mod" then "alt" else m) + "-") mods;
 

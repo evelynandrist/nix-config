@@ -19,6 +19,7 @@
 	"devtools.toolbox.host" = "right";
 	"userChrome.Linux.Transparency.VeryHigh.Enabled" = true;
 	"zen.widget.linux.transparency" = true;
+	"browser.tabs.allow_transparent_browser" = true;
       };
 
  #      extensions.packages = with pkgs.nur.repos.rycee.firefox-addons; [
@@ -26,6 +27,10 @@
 	# ublock-origin
 	# vimium-c
  #      ];
+
+      # Pages without a background show the wallpaper; the tab list and
+      # toolbar keep the spaces' tint (opacity below).
+      userChrome = import ./zen-transparent-content.nix;
 
       mods = [
 	"642854b5-88b4-4c40-b256-e035532109df" # Transparent Zen
@@ -71,7 +76,7 @@
 		lightness = 10;
 	      }
 	    ];
-	    opacity = 0.9;
+	    opacity = 0.85;
 	    texture = 0.25;
 	  };
 	};

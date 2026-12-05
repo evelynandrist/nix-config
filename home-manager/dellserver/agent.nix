@@ -4,6 +4,8 @@
 # so T3's terminal looks like Evelyn's.
 { pkgs, ... }:
 let
+  tunnelPorts = import ../../nixos/dellserver/t3-tunnel-ports.nix;
+
   # `mac` — build on the nixbook from a git worktree on dellserver.
   #
   # The agent logs in to the Mac as Evelyn (home-manager/nixbook/ssh.nix), so
@@ -191,6 +193,9 @@ in {
       exact command.
     - iOS and macOS builds run on the Mac: `mac` prints the help. Only `~/t3`
       there is yours.
+    - Run a dev server Evelyn should open on a free port from ${toString tunnelPorts.first}
+      to ${toString tunnelPorts.last}: her laptop forwards those, so she opens
+      http://localhost:<port>. Other ports do not reach her.
   '';
 
   programs.git = {

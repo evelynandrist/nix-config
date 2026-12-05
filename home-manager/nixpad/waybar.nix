@@ -71,7 +71,7 @@ in {
             warning = 70;
             critical = 90;
           };
-          on-click = floating "kitty 'sh -c \"$HOME/.config/color-sequences.sh & htop\"'";
+          on-click = floating config.keymap.apps.top;
         };
 
         memory = {
@@ -81,7 +81,7 @@ in {
             warning = 70;
             critical = 90;
           };
-          on-click = floating "kitty 'sh -c \"$HOME/.config/color-sequences.sh & htop\"'";
+          on-click = floating config.keymap.apps.top;
         };
 
         network = {
@@ -90,7 +90,7 @@ in {
           format-ethernet = "󰈀";
           format-disconnected = "󰖪";
           tooltip-format = "{ifname} ({essid}): {ipaddr}";
-          on-click = floating "kitty 'sh -c \"$HOME/.config/color-sequences.sh & nmtui\"'";
+          on-click = floating config.keymap.apps.wifi;
         };
 
         "hyprland/submap" = {
@@ -154,6 +154,7 @@ in {
             "class<libreoffice-impress>" = "";
             "class<neomutt>" = "";
             "class<zen[^>]*>" = "<span>󰖟</span>";
+            "class<t3>" = "<span>󱚣</span>"; # the T3 window, t3.nix
             "class<calibre-gui>" = "";
             "class<plexamp>" = "";
             "class<molotov>" = "";
@@ -249,7 +250,7 @@ in {
           format = "{icon} {temperatureC}°";
           format-icons = [ "" "" "" ];
           tooltip = false;
-          on-click = floating "kitty 'sh -c \"$HOME/.config/color-sequences.sh & watch sensors\"'";
+          on-click = floating config.keymap.apps.sensors;
         };
 
         tray = {
@@ -266,7 +267,7 @@ in {
         bluetooth = {
           format = "󰂯";
           format-disabled = "󰂲";
-          on-click = floating "kitty 'sh -c \"$HOME/.config/color-sequences.sh & bluetuith\"'";
+          on-click = floating config.keymap.apps.bluetooth;
           on-click-right = "rfkill toggle bluetooth";
           tooltip-format = "{}";
         };

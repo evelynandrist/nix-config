@@ -38,8 +38,7 @@ let
         default = [ ];
         description = ''
           Abstract modifiers. "mod" is Super on Hyprland and Alt/Option on
-          AeroSpace; Deskflow maps Super to Option so both land on the same
-          physical key.
+          AeroSpace.
         '';
       };
       key = mkOption {
