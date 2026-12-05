@@ -7,17 +7,12 @@
   config,
   pkgs,
   ...
-}: let
-  nix-colors-lib = inputs.nix-colors.lib.contrib { inherit pkgs; };
-in {
+}: {
   imports = [
     ../common/home.nix
 
-    inputs.nix-colors.homeManagerModules.default
-
-    ../../modules/video-paper
-
     ./hyprland.nix
+    ./theme.nix
     ./waybar.nix
     ./zsh.nix
     ./ssh.nix
@@ -32,22 +27,6 @@ in {
 
     ../../nixos/nixpad/userconfig.nix
   ];
-
-  moewalls = {
-    # url = "https://moewalls.com/movies/rick-sanchez-in-the-field-rick-and-morty-live-wallpaper/";
-    width = 3840;
-    height = 2400;
-    image = ./wallpapers/sea-of-clouds.jpg;
-  };
-
-  gtk = {
-    enable = true;
-    theme = {
-      name = "${config.colorScheme.slug}";
-      package = nix-colors-lib.gtkThemeFromScheme { scheme = config.colorScheme; };
-    };
-    gtk4.theme = config.gtk.theme;
-  };
 
   fonts.fontconfig.enable = true;
   home.packages = with pkgs; [

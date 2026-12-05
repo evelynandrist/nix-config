@@ -10,12 +10,11 @@
 let
   exec = cmd: "hl.dsp.exec_cmd(${lib.generators.toLua { } cmd})";
   floating = cmd: "hl.dsp.exec_cmd(${lib.generators.toLua { } cmd}, { float = true })";
-  # A TUI in a small kitty. kitty has no palette of its own here:
-  # color-sequences.sh sets it, and must finish before the TUI draws.
+  # A TUI in a small kitty.
   tui = cmd: lib.concatStringsSep " " [
     "kitty -o remember_window_size=no"
     "-o initial_window_width=100c -o initial_window_height=30c"
-    "sh -c '$HOME/.config/color-sequences.sh; exec ${cmd}'"
+    cmd
   ];
 
   # Taking the AirPods over from the phone often fails the first few times;
