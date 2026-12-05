@@ -8,12 +8,36 @@
 # background of its own: T3's theme sets how much of the wallpaper shows.
 # Tabs and toolbar are in Zen's compact mode, so links T3 opens as tabs are
 # still reachable at the left edge.
-{ config, lib, ... }:
+#
+# mod+shift+O brings it back after it was closed (or goes to it), and
+# theme-switch restarts it through the same command when the colours
+# change.
+{ config, lib, pkgs, ... }:
 let
   url = "https://t3.internal.qwt.ch";
   start = "zen-beta -P t3 --name=t3 --class=t3 ${url}";
-  transparentContent = import ./zen-transparent-content.nix;
+  # Starting it a second time would only show "Zen is already running".
+  t3-window = pkgs.writeShellApplication {
+    name = "t3-window";
+    runtimeInputs = [ pkgs.jq config.wayland.windowManager.hyprland.package ];
+    text = ''
+      focus() { hyprctl dispatch 'hl.dsp.focus({ workspace = "1" })' >/dev/null; }
+      if hyprctl clients -j | jq -e 'any(.[]; .class == "t3")' >/dev/null; then
+        focus
+        exit
+      fi
+      # --stay: theme-switch, which leaves you where you are.
+      [ "''${1:-}" = --stay ] || focus
+      exec ${start}
+    '';
+  };
 in {
+  home.packages = [ t3-window ];
+  keymap.apps.t3 = "t3-window";
+  keymap.binds = [
+    { mods = [ "mod" "shift" ]; key = "O"; app = "t3"; }
+  ];
+
   programs.zen-browser.profiles.t3 = {
     id = 1;
     settings = {
@@ -27,7 +51,7 @@ in {
       "zen.widget.linux.transparency" = true;
       "browser.tabs.allow_transparent_browser" = true;
     };
-    userChrome = transparentContent;
+    # userChrome.css and userContent.css come from theme.nix.
   };
 
   wayland.windowManager.hyprland = {
@@ -38,7 +62,7 @@ in {
     '';
     settings = {
       window_rule = [
-        { match.class = "^t3$"; workspace = "1"; border_size = 0; no_shadow = true; }
+        { match.class = "^t3$"; workspace = "1 silent"; border_size = 0; no_shadow = true; }
       ];
       workspace_rule = [
         { workspace = "1"; gaps_out = 10; }

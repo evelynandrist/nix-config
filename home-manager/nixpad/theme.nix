@@ -3,7 +3,8 @@
 # hidden. It is a normal window, so it pops in like the launcher (mod+D).
 # Picking one fades it in with awww, and matugen derives a palette from it
 # that kitty, waybar, wofi, the window borders and hyprlock pick up without
-# a restart. GTK apps, zathura and vimiv get it when they next start.
+# a restart, and the T3 window restarts with them. GTK apps, zathura,
+# vimiv and Zen get it when they next start.
 #
 # matugen and not the nix-colors/wpgtk palette this replaces: of the
 # methods measured on the six wallpapers in ./wallpapers, it was the only one
@@ -45,6 +46,11 @@ let
     t3 = "t3.css";
   };
 
+  # Both Zen profiles' userChrome.css: the see-through page area, then the
+  # colours.
+  zenTemplate = pkgs.writeText "zen.css"
+    (import ./zen-transparent-content.nix + builtins.readFile ./theme/zen.css);
+
   matugenConfig = (pkgs.formats.toml { }).generate "matugen.toml" {
     config.custom_colors = lib.mapAttrs (_: color: { inherit color; blend = true; }) {
       red = "#f44336";
@@ -57,7 +63,9 @@ let
     templates = lib.mapAttrs (_: file: {
       input_path = "${./theme}/${file}";
       output_path = "${state}/${file}";
-    }) templates;
+    }) templates // {
+      zen = { input_path = "${zenTemplate}"; output_path = "${state}/zen.css"; };
+    };
   };
 
   pickerStyle = pkgs.writeText "theme-switch.css" ''
@@ -112,7 +120,7 @@ let
   theme-switch = pkgs.writeShellApplication {
     name = "theme-switch";
     runtimeInputs = with pkgs; [
-      awww matugen wofi imagemagick procps coreutils findutils gawk
+      awww matugen wofi imagemagick procps coreutils findutils gawk jq
       config.wayland.windowManager.hyprland.package
     ];
     text = ''
@@ -141,6 +149,19 @@ let
         pkill -USR1 kitty || true
         pkill -USR2 waybar || true
         hyprctl eval "dofile(\"$state/hyprland.lua\")" >/dev/null || true
+        restart_t3
+      }
+
+      # Zen reads its colours only at start. The T3 window is restarted,
+      # once its old process is gone (the profile is locked until then);
+      # the main browser gets them at its next start.
+      restart_t3() {
+        local pid
+        pid=$(hyprctl clients -j | jq -r '.[] | select(.class == "t3") | .pid' | head -n1)
+        [ -n "$pid" ] || return 0
+        kill "$pid" || true
+        for _ in $(seq 100); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+        hyprctl dispatch ${lib.escapeShellArg "hl.dsp.exec_cmd(${lib.generators.toLua { } "${config.keymap.apps.t3} --stay"})"} >/dev/null
       }
 
       apply() {
@@ -272,9 +293,22 @@ in {
 
   programs.hyprlock.settings.source = [ "${state}/hyprlock.conf" ];
 
-  # A link, not an @import: Zen does not follow an import to a file there.
-  home.file."${config.programs.zen-browser.profilesPath}/${config.programs.zen-browser.profiles.t3.path}/chrome/userContent.css".source =
-    config.lib.file.mkOutOfStoreSymlink "${state}/t3.css";
+  # Links, not @imports: Zen does not follow an import to a file there.
+  # Zen reads them when it starts; theme-switch restarts the T3 window.
+  home.file = let
+    zen = config.programs.zen-browser;
+    chrome = profile: "${zen.profilesPath}/${zen.profiles.${profile}.path}/chrome";
+    link = config.lib.file.mkOutOfStoreSymlink;
+  in {
+    "${chrome config.userConfig.username}/userChrome.css".source = link "${state}/zen.css";
+    "${chrome "t3"}/userChrome.css".source = link "${state}/zen.css";
+    "${chrome "t3"}/userContent.css".source = link "${state}/t3.css";
+  };
+  # Home Manager turns this on only for a userChrome or userContent set in
+  # the profile, and these are links instead.
+  programs.zen-browser.profiles = lib.genAttrs [ config.userConfig.username "t3" ] (_: {
+    settings."toolkit.legacyUserProfileCustomizations.stylesheets" = true;
+  });
 
   programs.zathura.extraConfig = "include ${state}/zathura";
 

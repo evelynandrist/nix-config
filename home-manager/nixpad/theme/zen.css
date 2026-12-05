@@ -1,0 +1,14 @@
+
+/* Colours from the wallpaper, the same in every space. Zen sets these
+   from the space's theme as inline styles, the primary colour on the root
+   and the tint on the background element itself, so both are set here,
+   and !important wins over inline. */
+:root, .zen-browser-generic-background {
+  --zen-primary-color: {{colors.primary.default.hex}} !important;
+  --zen-main-browser-background: linear-gradient(135deg,
+    color-mix(in srgb, {{colors.surface_container.default.hex}} 60%, transparent),
+    color-mix(in srgb, {{colors.primary_container.default.hex}} 45%, transparent)) !important;
+  --zen-main-browser-background-toolbar: var(--zen-main-browser-background) !important;
+  --zen-main-browser-background-old: var(--zen-main-browser-background) !important;
+  --zen-main-browser-background-toolbar-old: var(--zen-main-browser-background) !important;
+}
