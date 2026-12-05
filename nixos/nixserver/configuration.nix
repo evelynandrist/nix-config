@@ -14,7 +14,6 @@
     ./hardware-configuration.nix
 
     ./fakeroute.nix
-    ./terraria.nix
     ./nginx.nix
     ./searx.nix
     ./vaultwarden.nix
@@ -89,7 +88,7 @@
   virtualisation.oci-containers.backend = "docker";
 
   networking.firewall = {
-    allowedTCPPorts = [ 22 80 81 443 7777 ];
-    allowedUDPPorts = [ 2757 2759 7777 19132 43001 ];
+    allowedTCPPorts = [ 22 80 81 443 ];
+    allowedUDPPorts = [ 2757 2759 19132 43001 ];
   };
 }
