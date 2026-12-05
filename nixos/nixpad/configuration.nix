@@ -58,6 +58,45 @@
       StartLimitIntervalSec=0
     '';
   };
+
+  # The Share on cranium, mounted when opened and unmounted after a minute
+  # unused. Away from home without the VPN, opening it fails after 5 s
+  # instead of hanging. Options as in ../packardserver/media-stack.nix.
+  fileSystems."/mnt/neocortexshare" = {
+    device = "//cranium.internal.qwt.ch/Share";
+    fsType = "cifs";
+    options = [
+      "noauto"
+      "x-systemd.automount"
+      "x-systemd.idle-timeout=60"
+      "x-systemd.device-timeout=5s"
+      "x-systemd.mount-timeout=5s"
+      "credentials=${config.sops.templates."neocortexshare-credentials".path}"
+      "uid=${config.userConfig.username}"
+      "gid=users"
+      "vers=3.0"
+      "soft"
+    ];
+  };
+
+  # Root-only. Evelyn's Samba password, the same secret cranium sets it from
+  # (../cranium/samba.nix).
+  sops.secrets."samba/evelyn_password" = { };
+  sops.templates."neocortexshare-credentials".content = ''
+    username=${config.userConfig.username}
+    password=${config.sops.placeholder."samba/evelyn_password"}
+  '';
+
+  # As for rimonssd: opening the folder repeatedly while away would trip
+  # the start rate limit and block mounting once back.
+  systemd.units."mnt-neocortexshare.mount" = {
+    overrideStrategy = "asDropin";
+    text = ''
+      [Unit]
+      StartLimitIntervalSec=0
+    '';
+  };
+
   virtualisation = {
     libvirtd = {
       enable = true;
