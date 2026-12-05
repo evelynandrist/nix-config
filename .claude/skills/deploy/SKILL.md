@@ -9,7 +9,8 @@ For sessions running as `agent` on dellserver. The agent has no GitHub
 login: Evelyn opens the pull request, sets the label and merges. What the
 agent may do on a host is in `nixos/common/agent-access.nix`.
 
-On nixpad there is no such loop: show Evelyn the diff, she deploys.
+On nixpad there is no such loop: show Evelyn the diff, she deploys. Its
+look can be tried in a VM first (skill `rice-vm`).
 
 ## Steps
 

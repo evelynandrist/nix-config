@@ -30,6 +30,10 @@
 #   .local/share/docker/
 #                   images and containers of the agent's own Docker (below).
 #                   Not in the backup: images can be pulled again.
+#   .local/state/rice-vm/
+#                   the nixpad VM's disk and screenshots (`rice-vm`,
+#                   home-manager/dellserver/rice-vm.sh). Thrown away on
+#                   every start.
 #
 # Containers: a rootless Docker daemon that runs as `agent`, for the work
 # repos (rimon-api's PostgreSQL tests through Testcontainers, building the
@@ -40,6 +44,10 @@
 # iOS builds on the nixbook: `mac sync`, `mac run nix/build.sh`, `mac clean`
 # (home-manager/dellserver/agent.nix). The agent logs in there as Evelyn and
 # writes only under ~/t3.
+#
+# nixpad's look is worked on in a VM of it here (`rice-vm`, skill rice-vm
+# in nix-config): the agent has no access to nixpad itself. The VM takes
+# 4 GB of RAM and stops with every T3 restart.
 #
 # Commits are authored as Evelyn, unsigned (home-manager/dellserver/agent.nix).
 # No GitHub token that can write to Evelyn's own account may ever be

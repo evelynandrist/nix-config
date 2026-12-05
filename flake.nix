@@ -113,7 +113,14 @@
   in {
     # Your custom packages
     # Accessible through 'nix build', 'nix shell', etc
-    packages = forAllSystems (system: import ./pkgs nixpkgs.legacyPackages.${system});
+    packages = forAllSystems (system: import ./pkgs nixpkgs.legacyPackages.${system}
+      // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
+        # nixpad as a VM to work on its look; a package, not a host
+        # (nixos/nixpad/rice-vm.nix)
+        nixpad-vm = (self.nixosConfigurations.nixpad.extendModules {
+          modules = [ ./nixos/nixpad/rice-vm.nix ];
+        }).config.system.build.riceVm;
+      });
     # Formatter for your nix files, available through 'nix fmt'
     # Other options beside 'alejandra' include 'nixpkgs-fmt'
     formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.alejandra);

@@ -145,6 +145,21 @@ let
       esac
     '';
   };
+
+  # `rice-vm` — nixpad as a VM, to work on its look (rice-vm.sh says how).
+  riceVm = pkgs.writeShellApplication {
+    name = "rice-vm";
+    runtimeInputs = with pkgs; [
+      openssh git coreutils procps util-linux gawk findutils
+      imagemagick python3 socat
+    ];
+    runtimeEnv = {
+      NOVNC = "${pkgs.novnc}/share/webapps/novnc";
+      # run inside the VM, which shares this store
+      GRIM = "${pkgs.grim}/bin/grim";
+    };
+    text = builtins.readFile ./rice-vm.sh;
+  };
 in {
   imports = [ ../common/zsh.nix ];
 
@@ -153,7 +168,7 @@ in {
   home.stateVersion = "26.11";
 
   # jq: reading GitHub API replies (.claude/skills/deploy)
-  home.packages = [ mac pkgs.jq ];
+  home.packages = [ mac riceVm pkgs.jq ];
 
   # Read by every Claude session of this user, in every repo. Only what a
   # session cannot see for itself and would otherwise learn by failing;
