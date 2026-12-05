@@ -1,8 +1,9 @@
-# Wallpaper and colours, switched live: mod+shift+W opens a wofi with a
-# thumbnail of every wallpaper, searchable by name. Picking one fades it in
-# with awww, and matugen derives a palette from it that kitty, waybar, wofi,
-# the window borders and hyprlock pick up without a restart. GTK apps,
-# zathura and vimiv get it when they next start.
+# Wallpaper and colours, switched live: mod+shift+W opens a wofi grid of
+# wallpaper thumbnails, searchable by file name although the names are
+# hidden. It is a normal window, so it pops in like the launcher (mod+D).
+# Picking one fades it in with awww, and matugen derives a palette from it
+# that kitty, waybar, wofi, the window borders and hyprlock pick up without
+# a restart. GTK apps, zathura and vimiv get it when they next start.
 #
 # matugen and not the nix-colors/wpgtk palette this replaces: of the
 # methods measured on the six wallpapers in ./wallpapers, it was the only one
@@ -12,13 +13,13 @@
 # used for the terminal: only about half its accents were readable.
 #
 # The scheme types besides tonal-spot that kept the ANSI hues are vibrant
-# and rainbow; they are at the end of the picker. fidelity and content turn
+# and rainbow; mod+shift+T steps through them. fidelity and content turn
 # yellow white, expressive and fruit-salad turn red blue.
 #
 # Generated files live in ~/.local/state/theme, with the scheme type and a
 # copy of the chosen wallpaper: logging in and restoring never touch the
-# Share, so they work away from home too. Activation regenerates them from the current
-# wallpaper, so a fresh home or a changed template is never left without.
+# Share, so they work away from home too. Activation regenerates them from
+# the current wallpaper, so a fresh home or a changed template is never left without.
 { config, lib, pkgs, ... }:
 let
   state = "${config.xdg.stateHome}/theme";
@@ -61,38 +62,48 @@ let
   pickerStyle = pkgs.writeText "theme-switch.css" ''
     @import url("file://${state}/colors.css");
 
+    * { font-family: "JetBrainsMono Nerd Font"; }
     window {
-      background-color: alpha(@surface, 0.85);
-      border: 2px solid @primary;
-      border-radius: 16px;
+      background-color: alpha(@surface, 0.55);
+      border-radius: 12px;
     }
+    #outer-box { padding: 18px; }
     #input {
-      margin: 16px;
-      border-radius: 10px;
-      border: 1px solid @outline_variant;
-      background-color: @surface_container;
+      margin: 0 6px 14px 6px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      border: none;
+      background-color: alpha(@surface_container, 0.8);
       color: @on_surface;
       box-shadow: none;
+      font-size: 15px;
     }
-    #input:focus { border-color: @primary; }
-    #outer-box { margin: 0 8px 8px 8px; }
-    #entry {
-      margin: 6px;
-      padding: 8px;
-      border-radius: 12px;
-      border: 2px solid transparent;
+    #input image { color: @primary; }
+    /* The highlight is drawn on the image: an entry is as wide as its
+       column, wider than the image when only a few match. */
+    #entry, #entry:selected {
+      margin: 4px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      box-shadow: none;
     }
-    #entry:selected {
-      background-color: alpha(@primary, 0.25);
+    #img {
+      border: 3px solid transparent;
+      border-radius: 14px;
+      padding: 2px;
+    }
+    #entry:selected #img {
       border-color: @primary;
+      background-color: alpha(@primary, 0.25);
     }
+    /* The names are only there for the search. */
     #text {
-      color: @on_surface;
-      margin-top: 6px;
-      font-family: JetBrainsMono Nerd Font;
+      font-size: 0;
+      margin: 0;
+      padding: 0;
+      color: transparent;
     }
-    #entry:selected #text { color: @primary; }
-    #img { border-radius: 8px; }
   '';
 
   schemes = [ "tonal-spot" "vibrant" "rainbow" ];
@@ -182,25 +193,33 @@ let
           while IFS=$'\t' read -r name f; do
             printf 'img:%s:text:%s\n' "$(thumb "$f")" "$name"
           done <<< "$list"
-          for s in ${lib.escapeShellArgs schemes}; do printf 'text:style: %s\n' "$s"; done
-        } | wofi --dmenu --allow-images --insensitive --prompt wallpaper \
+        } | wofi --dmenu --normal-window --allow-images --insensitive --prompt "" \
               --style ${pickerStyle} --cache-file /dev/null \
-              --columns 3 --width 1280 --height 760 \
-              -D image_size=240 -D hide_scroll=true ) || exit 0
+              --columns 3 --width 1100 --height 600 \
+              -D image_size=320 -D hide_scroll=true -D content_halign=center ) || exit 0
 
-        case "$sel" in
-          "text:style: "*)
-            printf '%s\n' "''${sel#text:style: }" > "$state/scheme"
-            generate "$(current)"; reload ;;
-          *)
-            name=''${sel##*:text:}
-            f=$(awk -F '\t' -v n="$name" '$1 == n { print $2; exit }' <<< "$list")
-            [ -n "$f" ] && apply "$f" ;;
-        esac
+        name=''${sel##*:text:}
+        f=$(awk -F '\t' -v n="$name" '$1 == n { print $2; exit }' <<< "$list")
+        [ -n "$f" ] && apply "$f"
+      }
+
+      # The next scheme type, applied to the current wallpaper.
+      style() {
+        local cur s prev="" next="" first=""
+        cur=$(cat "$state/scheme" 2>/dev/null || echo tonal-spot)
+        for s in ${lib.escapeShellArgs schemes}; do
+          [ -z "$first" ] && first=$s
+          [ "$prev" = "$cur" ] && next=$s
+          prev=$s
+        done
+        printf '%s\n' "''${next:-$first}" > "$state/scheme"
+        generate "$(current)"
+        reload
       }
 
       case "''${1:-pick}" in
         pick) pick ;;
+        style) style ;;
         apply) apply "$(realpath "$2")" ;;
         # At activation: files for the current wallpaper, nothing reloaded.
         init) generate "$(current)" ;;
@@ -208,7 +227,7 @@ let
         restore)
           for _ in $(seq 50); do awww query >/dev/null 2>&1 && break; sleep 0.1; done
           awww img "$(current)" --transition-type none ;;
-        *) echo "usage: theme-switch [pick | apply <image> | init | restore]" >&2; exit 1 ;;
+        *) echo "usage: theme-switch [pick | style | apply <image> | init | restore]" >&2; exit 1 ;;
       esac
     '';
   };
@@ -223,6 +242,7 @@ in {
 
   keymap.binds = [
     { mods = [ "mod" "shift" ]; key = "W"; raw.hyprland = exec "theme-switch"; }
+    { mods = [ "mod" "shift" ]; key = "T"; raw.hyprland = exec "theme-switch style"; }
   ];
 
   # The daemon keeps its own cache of the last image, but not across a
@@ -242,11 +262,6 @@ in {
     };
     Install.WantedBy = [ "graphical-session.target" ];
   };
-
-  # The picker is a layer surface; blur what is behind it like the bar.
-  wayland.windowManager.hyprland.settings.layer_rule = [
-    { match.namespace = "wofi"; blur = true; }
-  ];
 
   programs.kitty.extraConfig = "include ${state}/kitty.conf";
 
