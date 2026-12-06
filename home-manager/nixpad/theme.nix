@@ -2,9 +2,9 @@
 # wallpaper thumbnails, searchable by file name although the names are
 # hidden. It is a normal window, so it pops in like the launcher (mod+D).
 # Picking one fades it in with awww, and matugen derives a palette from it
-# that kitty, waybar, wofi, the window borders and hyprlock pick up without
-# a restart, and the T3 window restarts with them. GTK apps, zathura,
-# vimiv and Zen get it when they next start.
+# that kitty, waybar, wofi, the notifications, the window borders and
+# hyprlock pick up without a restart, and the T3 window restarts with
+# them. GTK apps, zathura, vimiv and Zen get it when they next start.
 #
 # matugen and not the nix-colors/wpgtk palette this replaces: of the
 # methods measured on the six wallpapers in ./wallpapers, it was the only one
@@ -123,6 +123,7 @@ let
     name = "theme-switch";
     runtimeInputs = with pkgs; [
       awww matugen wofi imagemagick procps coreutils findutils gawk jq
+      swaynotificationcenter
       config.wayland.windowManager.hyprland.package
     ];
     text = ''
@@ -150,6 +151,7 @@ let
       reload() {
         pkill -USR1 kitty || true
         pkill -USR2 waybar || true
+        swaync-client -rs -sw >/dev/null 2>&1 || true
         hyprctl eval "dofile(\"$state/hyprland.lua\")" >/dev/null || true
         restart_t3
       }

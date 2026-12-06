@@ -31,7 +31,7 @@ in {
           # media
           "custom/playerctl"
           "idle_inhibitor"
-          # "custom/dnd"
+          "custom/notification"
           "pulseaudio"
           "custom/brightness"
 
@@ -332,20 +332,6 @@ in {
           signal = 5;
         };
 
-        "custom/dnd" = {
-          interval = "once";
-          return-type = "json";
-          format = "{}{icon}";
-          format-icons = {
-            default = "󰚢";
-            dnd = "󰚣";
-          };
-          on-click = "makoctl mode | grep 'do-not-disturb' && makoctl mode -r do-not-disturb || makoctl mode -a do-not-disturb; pkill -RTMIN+11 waybar";
-          on-click-right = "makoctl restore";
-          exec = "printf '{\"alt\":\"%s\",\"tooltip\":\"mode: %s\"}' $(makoctl mode | grep -q 'do-not-disturb' && echo dnd || echo default) $(makoctl mode | tail -1)";
-          signal = 11;
-        };
-
 	"power-profiles-daemon" = {
 	  format = "{icon}";
 	  tooltip-format = "Power profile: {profile}\nDriver: {driver}";
@@ -486,7 +472,7 @@ window#waybar {
 #custom-github,
 #custom-clipboard,
 #custom-zeit,
-#custom-dnd,
+#custom-notification,
 #bluetooth,
 #battery,
 #clock,
@@ -643,6 +629,13 @@ window#waybar {
 #custom-wf-recorder {
     color: @error_color;
     padding-right: 10px;
+}
+
+#custom-notification.dnd-none,
+#custom-notification.dnd-notification,
+#custom-notification.dnd-inhibited-none,
+#custom-notification.dnd-inhibited-notification {
+    color: @warning_color;
 }
     '';
   };
