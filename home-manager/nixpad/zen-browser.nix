@@ -28,9 +28,8 @@
 	# vimium-c
  #      ];
 
-      # Pages without a background show the wallpaper; the tab list and
-      # toolbar keep the spaces' tint (opacity below).
-      userChrome = import ./zen-transparent-content.nix;
+      # userChrome.css comes from theme.nix: pages without a background show
+      # the wallpaper, and the tab list and toolbar take its colours.
 
       mods = [
 	"642854b5-88b4-4c40-b256-e035532109df" # Transparent Zen
@@ -44,41 +43,11 @@
 	  id = "fc81ad71-c87e-4da6-ac58-91b737280ddf";
 	  position = 1000;
 	  icon = "🏠";
-	  theme = {
-	    type = "gradient";
-	    colors = [
-	      {
-		red = 5;
-		green = 4;
-		blue = 47;
-		algorithm = "floating";
-		type = "explicit-lightness";
-		lightness = 10;
-	      }
-	    ];
-	    opacity = 0.85;
-	    texture = 0.25;
-	  };
 	};
 	"Work" = {
 	  id = "c6de089c-410d-4206-961d-ab11f988d40a";
 	  position = 2000;
 	  icon = "💼";
-	  theme = {
-	    type = "gradient";
-	    colors = [
-	      {
-		red = 33;
-		green = 18;
-		blue = 30;
-		algorithm = "floating";
-		type = "explicit-lightness";
-		lightness = 10;
-	      }
-	    ];
-	    opacity = 0.85;
-	    texture = 0.25;
-	  };
 	};
       };
     };

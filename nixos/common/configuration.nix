@@ -108,8 +108,6 @@
     experimental-features = [ "nix-command" "flakes" ];
     # Deduplicate and optimize nix store
     auto-optimise-store = true;
-    # Needed for internet access in the video-paper module
-    sandbox = "relaxed";
     # CUDA builds (ollama on dellserver) are not on cache.nixos.org, only
     # on the CUDA team's cache. On every host, so any of them can build
     # dellserver without compiling CUDA for hours. A fresh install does not

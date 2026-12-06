@@ -1,19 +1,43 @@
 # The T3 window: T3 on dellserver (nixos/dellserver/agent.nix) in a Zen
-# profile of its own, alone on workspace 1, see-through. `t3` has no
+# profile of its own, alone on workspace 1. `t3` has no
 # client-only mode, so the client is this browser window; nixpad runs no
 # T3 server. The profile is paired with dellserver once, by hand.
 #
 # Its window is named t3 (--name after the wrapper's own --name wins),
 # so the rules below never hit the normal browser. The page area has no
-# background of its own: T3's theme sets how much of the wallpaper shows.
+# background of its own: the theme (theme/t3.nix) paints it.
 # Tabs and toolbar are in Zen's compact mode, so links T3 opens as tabs are
 # still reachable at the left edge.
-{ config, lib, ... }:
+#
+# mod+shift+O brings it back after it was closed (or goes to it), and
+# theme-switch restarts it through the same command when the colours
+# change.
+{ config, lib, pkgs, ... }:
 let
   url = "https://t3.internal.qwt.ch";
   start = "zen-beta -P t3 --name=t3 --class=t3 ${url}";
-  transparentContent = import ./zen-transparent-content.nix;
+  # Starting it a second time would only show "Zen is already running".
+  t3-window = pkgs.writeShellApplication {
+    name = "t3-window";
+    runtimeInputs = [ pkgs.jq config.wayland.windowManager.hyprland.package ];
+    text = ''
+      focus() { hyprctl dispatch 'hl.dsp.focus({ workspace = "1" })' >/dev/null; }
+      if hyprctl clients -j | jq -e 'any(.[]; .class == "t3")' >/dev/null; then
+        focus
+        exit
+      fi
+      # --stay: theme-switch, which leaves you where you are.
+      [ "''${1:-}" = --stay ] || focus
+      exec ${start}
+    '';
+  };
 in {
+  home.packages = [ t3-window ];
+  keymap.apps.t3 = "t3-window";
+  keymap.binds = [
+    { mods = [ "mod" "shift" ]; key = "O"; app = "t3"; }
+  ];
+
   programs.zen-browser.profiles.t3 = {
     id = 1;
     settings = {
@@ -26,8 +50,16 @@ in {
       "zen.theme.content-element-separation" = 0;
       "zen.widget.linux.transparency" = true;
       "browser.tabs.allow_transparent_browser" = true;
+      # Each start opens only T3. Zen's default (3) restores the last
+      # session, and the URL in `start` came on top of it, one more tab per
+      # restart. Without it Zen restores only pinned tabs, unless the last
+      # run crashed; theme-switch's kill can count as one, so not then
+      # either. After a Zen update it still restores everything once.
+      "browser.startup.page" = 1;
+      "browser.startup.homepage" = url;
+      "browser.sessionstore.resume_from_crash" = false;
     };
-    userChrome = transparentContent;
+    # userChrome.css and userContent.css come from theme.nix.
   };
 
   wayland.windowManager.hyprland = {
@@ -38,7 +70,7 @@ in {
     '';
     settings = {
       window_rule = [
-        { match.class = "^t3$"; workspace = "1"; border_size = 0; no_shadow = true; }
+        { match.class = "^t3$"; workspace = "1 silent"; border_size = 0; no_shadow = true; }
       ];
       workspace_rule = [
         { workspace = "1"; gaps_out = 10; }

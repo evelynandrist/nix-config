@@ -1,0 +1,8 @@
+set default-bg "{{colors.surface.default.hex}}"
+set default-fg "{{colors.on_surface.default.hex}}"
+set statusbar-bg "{{colors.surface_container.default.hex}}"
+set statusbar-fg "{{colors.on_surface.default.hex}}"
+set inputbar-bg "{{colors.surface.default.hex}}"
+set inputbar-fg "{{colors.on_surface.default.hex}}"
+set highlight-color "{{colors.primary_container.default.hex}}"
+set highlight-active-color "{{colors.primary.default.hex}}"

@@ -359,21 +359,19 @@ in {
 	};
       };
     };
-    style = let
-      color0 = "#${config.colorScheme.palette.base00}";
-      color1 = "#${config.colorScheme.palette.base01}";
-      color15 = "#${config.colorScheme.palette.base0F}";
-      active = "#${config.colorScheme.palette.base09}";
-    in ''
+    # The colours come from theme.nix; theme-switch sends SIGUSR2 to reload.
+    style = ''
+@import url("file://${config.xdg.stateHome}/theme/colors.css");
+
 /* Default color scheme */
-@define-color bg_color ${color0};
-@define-color fg_color ${color15};
-@define-color base_color ${color1};
-@define-color text_color ${color15};
-@define-color selected_bg_color ${active};
-@define-color selected_fg_color ${color15};
-@define-color tooltip_bg_color ${color0};
-@define-color tooltip_fg_color ${color15};
+@define-color bg_color @surface;
+@define-color fg_color @on_surface;
+@define-color base_color @surface_container;
+@define-color text_color @on_surface;
+@define-color selected_bg_color @primary;
+@define-color selected_fg_color @on_primary;
+@define-color tooltip_bg_color @surface_container;
+@define-color tooltip_fg_color @on_surface;
 
 /* colormap actually used by the theme, to be overridden in other css files */
 @define-color theme_bg_color @bg_color;
@@ -399,9 +397,9 @@ in {
 @define-color error_fg_color white;
 @define-color error_bg_color #E682C8;
 @define-color link_color mix (@theme_selected_bg_color, black, 0.15);
-@define-color success_color #53a93f;
-@define-color warning_color #f57900;
-@define-color error_color #cc0000;
+@define-color success_color @green;
+@define-color warning_color @yellow;
+@define-color error_color @error;
 
 /* widget colors*/
 @define-color border_color #363D43;
@@ -597,7 +595,7 @@ window#waybar {
 }
 
 #submap {
-    background: @background_color;
+    color: @primary;
 }
 
 #network.disconnected {

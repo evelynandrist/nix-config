@@ -46,9 +46,6 @@ let
     "hl.on(${lib.generators.toLua { } event}, function()\n"
     + lib.concatMapStrings (c: "  hl.exec_cmd(${lib.generators.toLua { } c})\n") cmds
     + "end)\n";
-  color5 = config.colorScheme.palette.base05;
-  color7 = config.colorScheme.palette.base07;
-  color10 = config.colorScheme.palette.base0A;
 in {
   imports = [
     ./vimiv.nix
@@ -62,19 +59,19 @@ in {
     menu = "wofi --normal-window --show drun --terminal kitty --allow-images --lines 10";
     editor = "emacsclient -c -a \"emacs\"";
     browser = "zen-beta";
-    fileManager = "kitty sh -c '$HOME/.config/color-sequences.sh; exec yazi'";
+    fileManager = "kitty yazi";
   };
 
   keymap.modes = {
-    resize.hyprland.label = "<span foreground='#${color10}'>󰩨</span>  <span foreground='#${color5}'><b>Resize</b></span> <span foreground='#${color10}'>(<b>↑ ↓ ← →</b>)</span>";
+    resize.hyprland.label = "󰩨  <b>Resize</b> (<b>↑ ↓ ← →</b>)";
 
     shutdown.hyprland = {
-      label = "<span foreground='#${color10}'></span>  <span foreground='#${color5}'>  <span foreground='#${color10}'>(<b>h</b>)</span>hibernate   <span foreground='#${color10}'>(<b>l</b>)</span>lock   <span foreground='#${color10}'>(<b>e</b>)</span>logout   <span foreground='#${color10}'>(<b>r</b>)</span>reboot   <span foreground='#${color10}'>(<b>u</b>)</span>suspend   <span foreground='#${color10}'>(<b>s</b>)</span>shutdown   </span>";
+      label = "    (<b>h</b>)hibernate   (<b>l</b>)lock   (<b>e</b>)logout   (<b>r</b>)reboot   (<b>u</b>)suspend   (<b>s</b>)shutdown   ";
       resetOnDispatch = true;
     };
 
     screenshot.hyprland = {
-      label = "<span foreground='#${color10}'>󰄄</span>  <span foreground='#${color5}'><b>Area</b></span> <span foreground='#${color10}'>(<b>a</b>)</span>   <span foreground='#${color5}'><b>Screen</b></span> <span foreground='#${color10}'>(<b>s</b>)</span>   <span foreground='#${color7}'>+   <span foreground='#${color10}'><b>Shift</b></span>  for  󰆓</span>";
+      label = "󰄄  <b>Area</b> (<b>a</b>)   <b>Screen</b> (<b>s</b>)   +   <b>Shift</b>  for  󰆓";
       resetOnDispatch = true;
     };
   };
@@ -112,10 +109,7 @@ in {
     enable = true;
     settings = {
       general = {
-	disable_loading_bar = true;
 	hide_cursor = true;
-	no_fade_in = false;
-	no_fade_out = false;
       };
 
       background = [
@@ -132,25 +126,24 @@ in {
 	size = "200, 50";
 	bothlock_color = -1;
 	capslock_color = -1;
-	check_color = "rgb(204, 136, 34)";
+	check_color = "$check";
 	dots_center = true;
 	dots_rounding = -1;
 	dots_size = 0.330000;
 	dots_spacing = 0.150000;
 	fade_on_empty = false;
 	fade_timeout = 2000;
-	fail_color = "rgb(204, 34, 34)";
+	fail_color = "$fail";
 	fail_text = "<i>$FAIL</i>";
-	fail_transition = 300;
-	font_color = "rgb(202, 211, 245)";
+	font_color = "$fg";
 	halign = "center";
 	hide_input = false;
-	inner_color = "rgb(91, 96, 120)";
+	inner_color = "$inner";
 	invert_numlock = false;
 	numlock_color = -1;
-	outer_color = "rgb(24, 25, 38)";
+	outer_color = "$outer";
 	outline_thickness = 5;
-	placeholder_text = "<span foreground=\"##cad3f5\">Password...</span>";
+	placeholder_text = "Password...";
 	position = "0, -80";
 	rounding = -1;
 	swap_font_color = false;
@@ -161,7 +154,7 @@ in {
       label = [
       {
 	monitor = "";
-	color = "rgb(202, 211, 245)";
+	color = "$fg";
 	font_family = "JetBrainsMono Nerd Font";
 	font_size = 100;
 	halign = "center";
@@ -171,7 +164,7 @@ in {
       }
       {
 	monitor = "";
-	color = "rgb(202, 211, 245)";
+	color = "$fg";
 	font_family = "JetBrainsMono Nerd Font";
 	font_size = 50;
 	halign = "center";
@@ -182,7 +175,7 @@ in {
       }
       {
 	monitor = "";
-	color = "rgb(202, 211, 245)";
+	color = "$fg";
 	font_family = "JetBrainsMono Nerd Font";
 	font_size = "25";
 	halign = "center";
@@ -193,7 +186,7 @@ in {
       }
       {
 	monitor = "";
-	color = "rgb(202, 211, 245)";
+	color = "$fg";
 	font_family = "JetBrainsMono Nerd Font";
 	font_size = 25;
 	halign = "center";
@@ -203,7 +196,7 @@ in {
       }
       {
 	monitor = "";
-	color = "rgb(202, 211, 245)";
+	color = "$fg";
 	font_family = "JetBrainsMono Nerd Font";
 	font_size = 30;
 	halign = "center";
@@ -213,7 +206,7 @@ in {
       }
       {
 	monitor = "";
-	color = "rgb(202, 211, 245)";
+	color = "$fg";
 	font_family = "JetBrainsMono Nerd Font";
 	font_size = 25;
 	halign = "right";
@@ -324,26 +317,10 @@ in {
           gaps_in = 20;
           gaps_out = 30;
           border_size = 2;
-          col = {
-            active_border = {
-              colors = [
-                "rgba(${config.colorScheme.palette.base09}ff)"
-                "rgba(${config.colorScheme.palette.base0A}ff)"
-              ];
-              angle = 45;
-            };
-            inactive_border = "rgba(${config.colorScheme.palette.base01}aa)";
-          };
           layout = "dwindle";
           allow_tearing = false;
         };
         group = {
-          col = {
-            border_active = { colors = [ "rgba(cf33ffee)" "rgba(1e00ffee)" ]; angle = 45; };
-            border_inactive = "rgba(${config.colorScheme.palette.base01}aa)";
-            border_locked_active = { colors = [ "rgba(cf33ffee)" "rgba(1e00ffee)" ]; angle = 45; };
-            border_locked_inactive = "rgba(${config.colorScheme.palette.base01}aa)";
-          };
           groupbar = {
             enabled = false;
           };
@@ -368,10 +345,17 @@ in {
         };
         decoration = {
           rounding = 10;
+          # Frosted, but the wallpaper stays recognisable behind kitty: the
+          # backdrop brightened, not darkened and
+          # flattened (the defaults are brightness 0.82, contrast 0.89).
           blur = {
             enabled = true;
-            size = 3;
-            passes = 2;
+            size = 6;
+            passes = 3;
+            brightness = 1.15;
+            contrast = 1.0;
+            vibrancy = 0.25;
+            vibrancy_darkness = 0;
           };
           shadow = {
             enabled = true;
@@ -387,8 +371,6 @@ in {
       window_rule = [
         { match.class = ".*"; suppress_event = "maximize"; } # You'll probably like this.
         { match.title = "^(Picture-in-Picture)$"; float = true; pin = true; }
-        # Maximised windows (mod+F) look like a lone tiled window otherwise.
-        { match.fullscreen_state_internal = 1; border_color = "rgb(${config.colorScheme.palette.base0F})"; }
       ];
       layer_rule = [
         { match.namespace = "waybar"; blur = true; }

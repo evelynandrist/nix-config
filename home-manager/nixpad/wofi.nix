@@ -1,23 +1,23 @@
-{ config, lib, pkgs, inputs, ... }: {
+# The launcher (mod+D). Its colours come from theme.nix, read each time
+# wofi opens.
+{ config, ... }: {
   programs.wofi = {
     enable = true;
-    style = let
-      c0 = inputs.nix-colors.lib-core.conversions.hexToRGBString "," config.colorScheme.palette.base00;
-      c9 = inputs.nix-colors.lib-core.conversions.hexToRGBString "," config.colorScheme.palette.base09;
-      cF = inputs.nix-colors.lib-core.conversions.hexToRGBString "," config.colorScheme.palette.base0F;
-    in ''
+    style = ''
+@import url("file://${config.xdg.stateHome}/theme/colors.css");
+
 #window {
-    background-color: rgba(${c0}, 0.5);
+    background-color: alpha(@surface, 0.5);
     margin-right: 200px;
 }
 
 #text {
-    color: rgba(${cF}, 1);
+    color: @on_surface;
 }
 
 #input {
-    color: #999999;
-    border: 1px solid rgba(100, 100, 100, 1);
+    color: @on_surface_variant;
+    border: 1px solid @outline_variant;
     border-radius: 10px;
 
     margin-left: 100px;
@@ -26,12 +26,12 @@
     margin-bottom: 20px;
 
     box-shadow: none;
-    background-color: rgba(${c0}, 0.9);
+    background-color: alpha(@surface, 0.9);
 }
 
 #input:focus {
-    color: #999999;
-    border: 1px solid rgba(${c9}, 1);
+    color: @on_surface;
+    border: 1px solid @primary;
 
     margin-left: 10px;
     margin-right: 10px;
@@ -39,7 +39,7 @@
     margin-bottom: 20px;
 
     box-shadow: none;
-    background-color: rgba(${c0}, 0.9);
+    background-color: alpha(@surface, 0.9);
 }
 
 #entry {
@@ -52,8 +52,8 @@
 }
 
 #entry:focus, #entry:selected {
-    background: rgba(${c9}, 0.5);
-    border: 1px solid rgba(${c9}, 1);
+    background: alpha(@primary, 0.5);
+    border: 1px solid @primary;
 }
     '';
   };
