@@ -13,10 +13,7 @@ in {
         height = 30;
         position = "top";
         margin = "10";
-        modules-left = [
-          "custom/menu" "hyprland/workspaces"
-          "custom/music-previous" "custom/music-play-pause" "custom/music-next" "custom/music"
-        ];
+        modules-left = [ "custom/menu" "hyprland/workspaces" "custom/music" ];
         modules-center = [ "custom/wf-recorder" "hyprland/submap" ];
         modules-right = [
           # informational
@@ -460,9 +457,6 @@ window#waybar {
 #custom-adaptive-light,
 #custom-nightlight,
 #custom-music,
-#custom-music-previous,
-#custom-music-play-pause,
-#custom-music-next,
 #power-profiles-daemon,
 #tray {
     color: @theme_fg_color;
@@ -606,14 +600,6 @@ window#waybar {
 #custom-wf-recorder {
     color: @error_color;
     padding-right: 10px;
-}
-
-/* The three buttons sit close together, as one control. */
-#custom-music-previous,
-#custom-music-play-pause,
-#custom-music-next {
-    padding-left: 5px;
-    padding-right: 5px;
 }
 
 #custom-music.paused,

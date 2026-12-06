@@ -1,9 +1,9 @@
 # Spotify: spotify-player in a kitty on the special workspace "music". In
-# the bar, left after the workspaces (the right half has no room): back,
-# play/pause and next while the player runs, then the title, short so that
-# eight workspaces still fit; the artist is in its tooltip. Clicking the
-# title, or the Spotify icon while nothing runs, or mod+M starts the player
-# or shows and hides it. The media keys work for any player.
+# the bar, left after the workspaces (the right half has no room): the
+# title, short so that ten workspaces still fit, the artist in its tooltip,
+# and just the Spotify icon while nothing plays. Clicking it (or mod+M)
+# starts the player or shows and hides it, right-click is play/pause,
+# scrolling skips tracks. The media keys work for any player.
 #
 # spotify-player and not the official client: it fits in a terminal next
 # to the other TUIs and takes kitty's colours, so it follows the
@@ -23,17 +23,12 @@ let
   exec = cmd: lib.generators.mkLuaInline (execStr cmd);
   playerctl = "${pkgs.playerctl}/bin/playerctl";
 
-  controlSignal = 7;
-
-  # The title, one JSON line per change. Just the Spotify icon while
-  # nothing plays, so there is always something to click. Each change
-  # also tells the three buttons to look again.
+  # The title, one JSON line per change.
   music-status = pkgs.writeShellApplication {
     name = "music-status";
-    runtimeInputs = [ pkgs.playerctl pkgs.jq pkgs.procps ];
+    runtimeInputs = [ pkgs.playerctl pkgs.jq ];
     text = ''
       idle() { echo '{"text":"󰓇","class":"stopped","tooltip":"Spotify"}'; }
-      buttons() { pkill -RTMIN+${toString controlSignal} waybar || true; }
       idle
       while true; do
         playerctl -p ${player} --follow metadata \
@@ -46,42 +41,14 @@ let
                 --arg tooltip "$title"$'\n'"$artist" \
                 '{text: $text, class: $class, tooltip: $tooltip}'
             fi
-            buttons
           done
         idle
-        buttons
         sleep 2
       done
     '';
   };
-
-  # One button: nothing (hidden) while the player is not running.
-  music-button = pkgs.writeShellApplication {
-    name = "music-button";
-    runtimeInputs = [ pkgs.playerctl ];
-    text = ''
-      status=$(playerctl -p ${player} status 2>/dev/null) || exit 0
-      case "$1" in
-        previous) echo '{"text":"󰒮","tooltip":"Previous"}' ;;
-        next) echo '{"text":"󰒭","tooltip":"Next"}' ;;
-        play-pause)
-          if [ "$status" = Playing ]; then
-            echo '{"text":"󰏤","tooltip":"Pause"}'
-          else
-            echo '{"text":"󰐊","tooltip":"Play"}'
-          fi ;;
-      esac
-    '';
-  };
-  button = action: {
-    exec = "music-button ${action}";
-    return-type = "json";
-    interval = "once";
-    signal = controlSignal;
-    on-click = "${playerctl} -p ${player} ${action}";
-  };
 in {
-  home.packages = [ music music-status music-button ];
+  home.packages = [ music music-status ];
 
   programs.spotify-player = {
     enable = true;
@@ -104,16 +71,16 @@ in {
     ];
   };
 
-  programs.waybar.settings.mainBar = {
-    "custom/music-previous" = button "previous";
-    "custom/music-play-pause" = button "play-pause";
-    "custom/music-next" = button "next";
-    "custom/music" = {
-      exec = "music-status";
-      return-type = "json";
-      escape = true;
-      max-length = 22;
-      on-click = "special-music";
-    };
+  programs.waybar.settings.mainBar."custom/music" = {
+    exec = "music-status";
+    return-type = "json";
+    escape = true;
+    max-length = 22;
+    on-click = "special-music";
+    on-click-right = "${playerctl} -p ${player} play-pause";
+    # A touchpad sends many small scroll events: one track per swipe.
+    smooth-scrolling-threshold = 10;
+    on-scroll-up = "${playerctl} -p ${player} next";
+    on-scroll-down = "${playerctl} -p ${player} previous";
   };
 }
