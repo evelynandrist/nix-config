@@ -24,6 +24,7 @@
     ./notifications.nix
     ./nightlight.nix
     ./music.nix
+    ./teams.nix
     # ./firefox.nix
     ./zen-browser.nix
     ./latex.nix

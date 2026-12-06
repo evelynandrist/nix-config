@@ -4,7 +4,8 @@
 # Picking one fades it in with awww, and matugen derives a palette from it
 # that kitty, waybar, wofi, the notifications, the window borders and
 # hyprlock pick up without a restart, and the T3 window restarts with
-# them. GTK apps, zathura, vimiv and Zen get it when they next start.
+# them. GTK apps, zathura, vimiv, Zen and Teams get it when they next
+# start.
 #
 # matugen and not the nix-colors/wpgtk palette this replaces: of the
 # methods measured on the six wallpapers in ./wallpapers, it was the only one
@@ -54,6 +55,7 @@ let
     gtk = "gtk.css";
     zathura = "zathura";
     vimiv = "vimiv";
+    teams = "teams.css";
   };
 
   # Both Zen profiles' userChrome.css: the see-through page area, then the

@@ -1,0 +1,37 @@
+/* Teams (teams-for-linux) in the wallpaper's colours: Teams draws with
+   Fluent UI, whose colours are CSS variables, set here over its own.
+   A first round, written without seeing Teams: which variables matter is
+   found with screenshots from nixpad. */
+:root, body, [class*="fui-FluentProvider"] {
+  --colorNeutralBackground1: {{colors.surface_container_low.default.hex}} !important;
+  --colorNeutralBackground1Hover: {{colors.surface_container.default.hex}} !important;
+  --colorNeutralBackground1Pressed: {{colors.surface_container_high.default.hex}} !important;
+  --colorNeutralBackground1Selected: {{colors.surface_container_high.default.hex}} !important;
+  --colorNeutralBackground2: {{colors.surface.default.hex}} !important;
+  --colorNeutralBackground3: {{colors.surface_container_lowest.default.hex}} !important;
+  --colorNeutralBackground4: {{colors.surface_container_lowest.default.hex}} !important;
+  --colorNeutralBackground5: {{colors.surface_dim.default.hex}} !important;
+  --colorNeutralBackground6: {{colors.surface_container.default.hex}} !important;
+  --colorSubtleBackgroundHover: {{colors.surface_container_high.default.hex}} !important;
+  --colorSubtleBackgroundPressed: {{colors.surface_container_highest.default.hex}} !important;
+  --colorSubtleBackgroundSelected: {{colors.surface_container_high.default.hex}} !important;
+
+  --colorNeutralForeground1: {{colors.on_surface.default.hex}} !important;
+  --colorNeutralForeground2: {{colors.on_surface_variant.default.hex}} !important;
+  --colorNeutralForeground3: {{colors.outline.default.hex}} !important;
+  --colorNeutralStroke1: {{colors.outline_variant.default.hex}} !important;
+  --colorNeutralStroke2: {{colors.surface_container_highest.default.hex}} !important;
+
+  --colorBrandBackground: {{colors.primary.default.hex}} !important;
+  --colorBrandBackgroundHover: {{colors.primary_fixed_dim.default.hex}} !important;
+  --colorBrandBackgroundPressed: {{colors.primary_container.default.hex}} !important;
+  --colorBrandBackground2: {{colors.primary_container.default.hex}} !important;
+  --colorCompoundBrandBackground: {{colors.primary.default.hex}} !important;
+  --colorCompoundBrandForeground1: {{colors.primary.default.hex}} !important;
+  --colorBrandForeground1: {{colors.primary.default.hex}} !important;
+  --colorBrandForeground2: {{colors.primary_fixed_dim.default.hex}} !important;
+  --colorBrandForegroundLink: {{colors.primary.default.hex}} !important;
+  --colorBrandStroke1: {{colors.primary.default.hex}} !important;
+  --colorNeutralForegroundOnBrand: {{colors.on_primary.default.hex}} !important;
+  --colorNeutralForegroundInverted: {{colors.on_primary.default.hex}} !important;
+}
