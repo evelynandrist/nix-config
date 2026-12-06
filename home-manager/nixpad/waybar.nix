@@ -29,7 +29,6 @@ in {
           "bluetooth"
 
           # media
-          "idle_inhibitor"
           "custom/notification"
           "pulseaudio"
           "custom/brightness"
@@ -197,17 +196,6 @@ in {
           sort-by-number = true;
           active-only = false;
           on-click = "activate";
-        };
-
-        "idle_inhibitor" = {
-          format = "{icon}";
-          format-icons = {
-            activated = "󰒳";
-            deactivated = "󰒲";
-          };
-          tooltip = true;
-          tooltip-format-activated = "power-saving disabled";
-          tooltip-format-deactivated = "power-saving enabled";
         };
 
         # Not the "backlight" module: the panel is OLED and is deliberately pinned to
@@ -451,7 +439,6 @@ window#waybar {
 #network,
 #pulseaudio,
 #temperature,
-#idle_inhibitor,
 #custom-brightness,
 #language,
 #custom-adaptive-light,
