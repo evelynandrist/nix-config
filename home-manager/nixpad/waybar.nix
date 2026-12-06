@@ -460,8 +460,10 @@ window#waybar {
 #power-profiles-daemon,
 #tray {
     color: @theme_fg_color;
-    padding-left: 10px;
-    padding-right: 10px;
+    /* 7 px a side, not 10: ten workspaces, a title and the cat in the
+       middle need the room. */
+    padding-left: 7px;
+    padding-right: 7px;
 }
 
 /* -----------------------------------------------------------------------------
@@ -471,7 +473,7 @@ window#waybar {
 /* The tray sits against the clock's background, so its own gap on that
    side is all there is: as wide as the gap between two modules. */
 #tray {
-  padding-right: 20px;
+  padding-right: 14px;
 }
 
 #custom-scratchpad,
@@ -571,8 +573,8 @@ window#waybar {
     border-top: 2px solid transparent;
     /* To compensate for the top border and still have vertical centering */
     padding-bottom: 2px;
-    padding-left: 10px;
-    padding-right: 10px;
+    padding-left: 6px;
+    padding-right: 6px;
     color: @theme_selected_bg_color;
 }
 

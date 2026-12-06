@@ -138,6 +138,7 @@ let
       awww matugen wofi imagemagick procps coreutils findutils gawk jq
       swaynotificationcenter
       python3
+      wayland-bongocat
       config.wayland.windowManager.hyprland.package
     ];
     text = ''
@@ -184,6 +185,8 @@ let
         hyprctl eval "dofile(\"$state/hyprland.lua\")" >/dev/null || true
         # By its own name: Hyprland does not reload a theme it already has.
         hyprctl setcursor "$(cat "$state/cursor")" ${toString cursorSize} >/dev/null || true
+        # The cat in the bar (cat.nix) is pleased.
+        bongocat --emote sparkle >/dev/null 2>&1 || true
         restart_t3
       }
 

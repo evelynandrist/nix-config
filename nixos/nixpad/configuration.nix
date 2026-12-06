@@ -15,6 +15,7 @@
     ./hardware-configuration.nix
 
     ./kmonad.nix
+    ./bongocat.nix
 
     ./userconfig.nix
 
