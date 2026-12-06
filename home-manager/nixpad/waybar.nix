@@ -499,7 +499,9 @@ window#waybar {
  * Module styles
  * -------------------------------------------------------------------------- */
 
-#power-profiles-daemon {
+/* The tray sits against the clock's background, so its own gap on that
+   side is all there is: as wide as the gap between two modules. */
+#tray {
   padding-right: 20px;
 }
 

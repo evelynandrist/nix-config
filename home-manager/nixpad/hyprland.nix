@@ -373,7 +373,7 @@ in {
         { match.title = "^(Picture-in-Picture)$"; float = true; pin = true; }
       ];
       layer_rule = [
-        { match.namespace = "waybar"; blur = true; }
+        { match.namespace = "waybar"; blur = true; ignore_alpha = 0.2; }
       ];
       curve = [
         { _args = [ "myBezier" { type = "bezier"; points = [ [ 0.05 0.9 ] [ 0.1 1.05 ] ]; } ]; }
