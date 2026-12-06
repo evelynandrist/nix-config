@@ -109,10 +109,7 @@ in {
     enable = true;
     settings = {
       general = {
-	disable_loading_bar = true;
 	hide_cursor = true;
-	no_fade_in = false;
-	no_fade_out = false;
       };
 
       background = [
@@ -138,7 +135,6 @@ in {
 	fade_timeout = 2000;
 	fail_color = "$fail";
 	fail_text = "<i>$FAIL</i>";
-	fail_transition = 300;
 	font_color = "$fg";
 	halign = "center";
 	hide_input = false;

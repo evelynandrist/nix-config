@@ -44,8 +44,6 @@
     # TODO: Add any other flake you might need
     # hardware.url = "github:nixos/nixos-hardware";
 
-    nix-colors.url = "github:evelynandrist/nix-colors";
-
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
 
     # WaveFox = { url = "github:QNetITQ/WaveFox?dir=chrome"; flake = false; };
@@ -90,7 +88,6 @@
     self,
     nixpkgs,
     home-manager,
-    nix-colors,
     ...
   } @ inputs: let
     inherit (self) outputs;

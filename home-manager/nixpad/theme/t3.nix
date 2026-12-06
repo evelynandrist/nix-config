@@ -5,24 +5,23 @@
 # root; !important in userContent wins over that. This is the T3 Chat
 # theme's idea, with the wallpaper's colours: tinted background and text,
 # a tinted sidebar, user messages in the accent's container colour. The
-# window has no background of its own, so the partly transparent ones show
-# the wallpaper, blurred by Hyprland. The page and sidebar are nearly
-# solid: dark text on a light, calm surface reads best, and a light tint
-# that lets more through looks like a grey haze over the wallpaper.
+# page and sidebar are opaque: dark text on a light, calm surface reads
+# best, and a see-through light tint looked like a grey haze over the
+# wallpaper, however Hyprland's blur was set.
 { lib }:
 let
   c = mode: role: "{{colors.${role}.${mode}.hex}}";
-  # The share of the colour; the rest is the blurred wallpaper.
+  # The share of the colour; the rest is what lies below it.
   see = mode: percent: role:
     "color-mix(in srgb, ${c mode role} ${toString percent}%, transparent)";
   mix = mode: percent: a: b:
     "color-mix(in srgb, ${c mode a} ${toString percent}%, ${c mode b})";
 
   vars = mode: let c' = c mode; see' = see mode; mix' = mix mode; in {
-    # Only the page itself (html, through chrome) is tinted; what lies on
-    # it is transparent, or the layers would add up to nearly solid.
+    # Only the page itself (html, through chrome) is painted; what lies on
+    # it is transparent or a tint over it.
     canvas = "transparent";
-    chrome = see' 92 "surface";
+    chrome = c' "surface";
     toolbar = "transparent";
     toolbar-foreground = c' "on_surface";
     toolbar-border = see' 60 "outline_variant";
@@ -55,7 +54,7 @@ let
     message-action-foreground = c' "on_primary";
     message-action-hover = mix' 85 "primary" "on_primary";
 
-    sidebar = "color-mix(in srgb, ${mix' 50 "primary_container" "surface"} 85%, transparent)";
+    sidebar = mix' 50 "primary_container" "surface";
     sidebar-foreground = c' "on_primary_container";
     sidebar-muted-foreground = c' "on_surface_variant";
     sidebar-border = see' 50 "outline_variant";

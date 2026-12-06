@@ -1,11 +1,11 @@
 # The T3 window: T3 on dellserver (nixos/dellserver/agent.nix) in a Zen
-# profile of its own, alone on workspace 1, see-through. `t3` has no
+# profile of its own, alone on workspace 1. `t3` has no
 # client-only mode, so the client is this browser window; nixpad runs no
 # T3 server. The profile is paired with dellserver once, by hand.
 #
 # Its window is named t3 (--name after the wrapper's own --name wins),
 # so the rules below never hit the normal browser. The page area has no
-# background of its own: T3's theme sets how much of the wallpaper shows.
+# background of its own: the theme (theme/t3.nix) paints it.
 # Tabs and toolbar are in Zen's compact mode, so links T3 opens as tabs are
 # still reachable at the left edge.
 #

@@ -18,11 +18,6 @@ in {
     inputs.nix-pkgs-24-05.qemu = addPatches prev.qemu [
       ./qemu-8.2.0.patch # anti-detection qemu
     ];
-    # change colorSchemeFromPicture backend from flavours to wpgtk
-    # nix-colors = addPatches prev.nix-colors [ ./nix-colors-wpgtk.patch ];
-    /*nix-colors = prev.nix-colors.overrideAttrs (old: {
-      patches = (old.patches or []) ++ [ ./nix-colors-wpgtk.patch ];
-    });*/
   };
 
   # When applied, the master (branch) nixpkgs set (declared in the flake inputs) will
