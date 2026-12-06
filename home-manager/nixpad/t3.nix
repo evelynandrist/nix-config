@@ -50,6 +50,14 @@ in {
       "zen.theme.content-element-separation" = 0;
       "zen.widget.linux.transparency" = true;
       "browser.tabs.allow_transparent_browser" = true;
+      # Each start opens only T3. Zen's default (3) restores the last
+      # session, and the URL in `start` came on top of it, one more tab per
+      # restart. Without it Zen restores only pinned tabs, unless the last
+      # run crashed; theme-switch's kill can count as one, so not then
+      # either. After a Zen update it still restores everything once.
+      "browser.startup.page" = 1;
+      "browser.startup.homepage" = url;
+      "browser.sessionstore.resume_from_crash" = false;
     };
     # userChrome.css and userContent.css come from theme.nix.
   };
