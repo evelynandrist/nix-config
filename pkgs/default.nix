@@ -9,4 +9,5 @@ pkgs: {
   xcode-build-server = pkgs.pkgs.callPackage ./xcode-build-server { };
   obsidian-headless = pkgs.pkgs.callPackage ./obsidian-headless { };
   briefing = pkgs.pkgs.callPackage ./briefing { };
+  material-bibata-cursor = pkgs.pkgs.callPackage ./material-bibata-cursor { };
 }
