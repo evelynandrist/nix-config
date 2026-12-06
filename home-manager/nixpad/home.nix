@@ -22,6 +22,7 @@
     ./t3-tunnel.nix
     ./wofi.nix
     ./notifications.nix
+    ./nightlight.nix
     # ./firefox.nix
     ./zen-browser.nix
     ./latex.nix

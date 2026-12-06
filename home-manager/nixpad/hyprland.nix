@@ -92,7 +92,6 @@ in {
     slurp
     wdisplays
     wl-clipboard
-    wlsunset
     wofi
     wpgtk
   ];

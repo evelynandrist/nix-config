@@ -36,7 +36,7 @@ in {
           "custom/brightness"
 
           # system
-          # "custom/sunset"
+          "custom/nightlight"
 	  "power-profiles-daemon"
 
           "tray"
@@ -278,21 +278,6 @@ in {
           tooltip = false;
         };
 
-        "custom/sunset" = {
-          interval = "once";
-          tooltip = true;
-          return-type = "json";
-          format = "{icon}";
-          format-icons = {
-            on = "󰌵";
-            off = "󰌶";
-          };
-          exec = "fallback_latitude=50.1 fallback_longitude=8.7 latitude= longitude= $HOME/.config/hypr/scripts/sunset.sh";
-          on-click = "$HOME/.config/hypr/scripts/sunset.sh toggle; pkill -RTMIN+6 waybar";
-          exec-if = "$HOME/.config/hypr/scripts/sunset.sh check";
-          signal = 6;
-        };
-
         "custom/wf-recorder" = {
           interval = "once";
           return-type = "json";
@@ -486,7 +471,7 @@ window#waybar {
 #custom-brightness,
 #language,
 #custom-adaptive-light,
-#custom-sunset,
+#custom-nightlight,
 #custom-playerctl,
 #power-profiles-daemon,
 #tray {
@@ -631,6 +616,14 @@ window#waybar {
 #custom-wf-recorder {
     color: @error_color;
     padding-right: 10px;
+}
+
+#custom-nightlight.off {
+    color: alpha(@theme_fg_color, 0.45);
+}
+
+#custom-nightlight.on {
+    color: @yellow;
 }
 
 #custom-notification.dnd-none,
