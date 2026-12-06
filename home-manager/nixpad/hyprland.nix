@@ -349,10 +349,17 @@ in {
         };
         decoration = {
           rounding = 10;
+          # Frosted, but the wallpaper stays recognisable behind kitty: the
+          # backdrop brightened, not darkened and
+          # flattened (the defaults are brightness 0.82, contrast 0.89).
           blur = {
             enabled = true;
-            size = 3;
-            passes = 2;
+            size = 6;
+            passes = 3;
+            brightness = 1.15;
+            contrast = 1.0;
+            vibrancy = 0.25;
+            vibrancy_darkness = 0;
           };
           shadow = {
             enabled = true;

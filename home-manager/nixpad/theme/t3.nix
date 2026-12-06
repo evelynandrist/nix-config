@@ -6,7 +6,9 @@
 # theme's idea, with the wallpaper's colours: tinted background and text,
 # a tinted sidebar, user messages in the accent's container colour. The
 # window has no background of its own, so the partly transparent ones show
-# the wallpaper, blurred by Hyprland.
+# the wallpaper, blurred by Hyprland. The page and sidebar are nearly
+# solid: dark text on a light, calm surface reads best, and a light tint
+# that lets more through looks like a grey haze over the wallpaper.
 { lib }:
 let
   c = mode: role: "{{colors.${role}.${mode}.hex}}";
@@ -20,7 +22,7 @@ let
     # Only the page itself (html, through chrome) is tinted; what lies on
     # it is transparent, or the layers would add up to nearly solid.
     canvas = "transparent";
-    chrome = see' 65 "surface";
+    chrome = see' 92 "surface";
     toolbar = "transparent";
     toolbar-foreground = c' "on_surface";
     toolbar-border = see' 60 "outline_variant";
@@ -53,7 +55,7 @@ let
     message-action-foreground = c' "on_primary";
     message-action-hover = mix' 85 "primary" "on_primary";
 
-    sidebar = "color-mix(in srgb, ${mix' 50 "primary_container" "surface"} 40%, transparent)";
+    sidebar = "color-mix(in srgb, ${mix' 50 "primary_container" "surface"} 85%, transparent)";
     sidebar-foreground = c' "on_primary_container";
     sidebar-muted-foreground = c' "on_surface_variant";
     sidebar-border = see' 50 "outline_variant";
