@@ -13,7 +13,10 @@ in {
         height = 30;
         position = "top";
         margin = "10";
-        modules-left = [ "custom/menu" "hyprland/workspaces" ];
+        modules-left = [
+          "custom/menu" "hyprland/workspaces"
+          "custom/music-previous" "custom/music-play-pause" "custom/music-next" "custom/music"
+        ];
         modules-center = [ "custom/wf-recorder" "hyprland/submap" ];
         modules-right = [
           # informational
@@ -29,7 +32,6 @@ in {
           "bluetooth"
 
           # media
-          "custom/playerctl"
           "idle_inhibitor"
           "custom/notification"
           "pulseaudio"
@@ -272,8 +274,10 @@ in {
           tooltip-format = "{}";
         };
 
+        # The short name (us, ch): the full one does not fit next to the
+        # rest and was cut to "En…".
         "hyprland/language" = {
-          format = " {}";
+          format = " {short}";
           min-length = 5;
           tooltip = false;
         };
@@ -298,23 +302,6 @@ in {
           exec-if = "[ -x \"$(command -v gh)\" ] && gh auth status 2>&1 | grep -q -m 1 'Logged in' && gh api '/notifications' -q 'length' | grep -q -m 1 '0' ; test $? -eq 1";
           on-click = "xdg-open https://github.com/notifications && sleep 30 && pkill -RTMIN+4 waybar";
           signal = 4;
-        };
-
-        "custom/playerctl" = {
-          interval = "once";
-          tooltip = true;
-          return-type = "json";
-          format = "{icon}";
-          format-icons = {
-            Playing = "󰏦";
-            Paused = "󰐍";
-          };
-          exec = "playerctl metadata --format '{\"alt\": \"{{status}}\", \"tooltip\": \"{{playerName}}:  {{markup_escape(title)}} - {{markup_escape(artist)}}\" }'";
-          on-click = "playerctl play-pause; pkill -RTMIN+5 waybar";
-          on-click-right = "playerctl next; pkill -RTMIN+5 waybar";
-          on-scroll-up = "playerctl position 10+; pkill -RTMIN+5 waybar";
-          on-scroll-down = "playerctl position 10-; pkill -RTMIN+5 waybar";
-          signal = 5;
         };
 
 	"power-profiles-daemon" = {
@@ -472,7 +459,10 @@ window#waybar {
 #language,
 #custom-adaptive-light,
 #custom-nightlight,
-#custom-playerctl,
+#custom-music,
+#custom-music-previous,
+#custom-music-play-pause,
+#custom-music-next,
 #power-profiles-daemon,
 #tray {
     color: @theme_fg_color;
@@ -616,6 +606,19 @@ window#waybar {
 #custom-wf-recorder {
     color: @error_color;
     padding-right: 10px;
+}
+
+/* The three buttons sit close together, as one control. */
+#custom-music-previous,
+#custom-music-play-pause,
+#custom-music-next {
+    padding-left: 5px;
+    padding-right: 5px;
+}
+
+#custom-music.paused,
+#custom-music.stopped {
+    color: alpha(@theme_fg_color, 0.6);
 }
 
 #custom-nightlight.off {

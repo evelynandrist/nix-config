@@ -23,6 +23,7 @@
     ./wofi.nix
     ./notifications.nix
     ./nightlight.nix
+    ./music.nix
     # ./firefox.nix
     ./zen-browser.nix
     ./latex.nix
