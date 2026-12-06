@@ -46,11 +46,14 @@ in {
   # The bar is 30 px high with 10 px around it; the cat sits in that
   # 50 px strip, over the bar's empty middle, clicks pass through it. At
   # 44 (the default is 40) it fills the bar's height; its sprite has room
-  # around it.
+  # around it. 50 px right of the middle: with ten workspaces in use and
+  # a title playing the left half reaches the middle, and with Teams in the
+  # tray and a notification count the right half comes to about 40 px of
+  # the cat; this keeps the two gaps even.
   xdg.configFile."bongocat/bongocat.conf".text = lib.generators.toKeyValue { } {
     cat_height = 44;
     cat_align = "center";
-    cat_x_offset = 0;
+    cat_x_offset = 50;
     cat_y_offset = 0;
     overlay_height = 50;
     overlay_opacity = 0;

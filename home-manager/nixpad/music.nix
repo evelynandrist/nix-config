@@ -75,7 +75,7 @@ in {
     exec = "music-status";
     return-type = "json";
     escape = true;
-    max-length = 22;
+    max-length = 16;
     on-click = "special-music";
     on-click-right = "${playerctl} -p ${player} play-pause";
     # A touchpad sends many small scroll events: one track per swipe.

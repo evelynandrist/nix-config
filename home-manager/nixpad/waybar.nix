@@ -205,7 +205,8 @@ in {
         "custom/brightness" = {
           exec = "oled-brightness waybar";
           return-type = "json";
-          format = "{icon} {text}%";
+          # The level is in the tooltip; the icon has three steps.
+          format = "{icon}";
           format-icons = [ "󰃞" "󰃟" "󰃠" ];
           interval = "once";
           signal = 9;
@@ -215,8 +216,9 @@ in {
 
         pulseaudio = {
           scroll-step = 5;
-          format = "{icon} {volume}%{format_source}";
-          format-muted = "󰖁 {format_source}";
+          # The volume is in the tooltip; the icon has three steps.
+          format = "{icon}{format_source}";
+          format-muted = "󰖁{format_source}";
           format-source = "";
           format-source-muted = " 󰍭";
           format-icons = {
@@ -263,7 +265,6 @@ in {
         # rest and was cut to "En…".
         "hyprland/language" = {
           format = " {short}";
-          min-length = 5;
           tooltip = false;
         };
 
