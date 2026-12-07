@@ -237,4 +237,172 @@
   --colorBrandMorseCode7: var(--brand) !important;
   --colorBrandMorseCode8: var(--secondary) !important;
   --colorBrandMorseCode9: var(--tertiary) !important;
+
+  /* Outlook's older palette, in the calendar and meeting views (an
+     Outlook frame, which sets it inline on its <html>). In its dark mode
+     the names are the light mode's: "white" is the background, "black"
+     the text, "themeLighter" a faint brand tint. */
+  --white: var(--m3) !important;
+  --neutralLighterAlt: var(--m3) !important;
+  --neutralPrimarySurface: var(--m3) !important;
+  --composeNeutralBackground: var(--m3) !important;
+  --copilotChatBackground: var(--m3) !important;
+  --searchBoxBackground: var(--m3) !important;
+  --neutralLighter: var(--m2) !important;
+  --paneLighterBackground: var(--m2) !important;
+  --neutralLight: var(--m1) !important;
+  --neutralSecondarySurface: var(--m1) !important;
+  --neutralBackground2Pressed: var(--m1) !important;
+  --neutralBackground6: var(--m4) !important;
+  --cardStyleWhite: var(--m4) !important;
+  --neutralTertiarySurface: var(--m5) !important;
+  --neutralQuaternary: var(--m5) !important;
+  --neutralQuaternaryAlt: var(--m5) !important;
+  --customNeutralNonFocusBackground: var(--m5) !important;
+  --neutralTertiaryAlt: var(--outline2) !important;
+  --neutralSecondaryAlt: var(--outline2) !important;
+  --neutralTertiary: var(--outline2) !important;
+  --customNeutralStrokeTransparent2: var(--outline2) !important;
+  --neutralSecondary: var(--outline) !important;
+  --neutralForeground4: var(--outline) !important;
+  --calendarWorkHoursBorder: var(--outline) !important;
+  --customNeutralStrokeOnBackground1: var(--outline) !important;
+  --neutralPrimary: var(--fg2) !important;
+  --neutralPrimaryAlt: var(--fg2) !important;
+  --neutralDark: var(--fg) !important;
+  --black: var(--fg) !important;
+  --blackTranslucent10: color-mix(in srgb, var(--fg) 10%, transparent) !important;
+  --blackTranslucent20: color-mix(in srgb, var(--fg) 20%, transparent) !important;
+  --blackTranslucent40: color-mix(in srgb, var(--fg) 40%, transparent) !important;
+  --blackTranslucent50: color-mix(in srgb, var(--fg) 50%, transparent) !important;
+  --whiteTranslucent40: color-mix(in srgb, var(--m0) 40%, transparent) !important;
+  --whiteTranslucent50: color-mix(in srgb, var(--m0) 50%, transparent) !important;
+  --whiteTranslucent65: color-mix(in srgb, var(--m0) 65%, transparent) !important;
+  --whiteTranslucent70: color-mix(in srgb, var(--m0) 70%, transparent) !important;
+  --whiteTranslucent90: color-mix(in srgb, var(--m0) 90%, transparent) !important;
+  --themePrimary: var(--brand) !important;
+  --themeSecondary: var(--brand) !important;
+  --themeTertiary: color-mix(in srgb, var(--brand) 75%, var(--m1)) !important;
+  --themeDarkAlt: color-mix(in srgb, var(--brand) 85%, var(--fg)) !important;
+  --themeDark: color-mix(in srgb, var(--brand) 70%, var(--fg)) !important;
+  --themeDarker: color-mix(in srgb, var(--brand) 50%, var(--fg)) !important;
+  --themeLight: color-mix(in srgb, var(--brand) 25%, var(--m2)) !important;
+  --themeSecondarySurfaceSelected: color-mix(in srgb, var(--brand) 25%, var(--m2)) !important;
+  --themeLighter: color-mix(in srgb, var(--brand) 18%, var(--m2)) !important;
+  --themeLighterAlt: color-mix(in srgb, var(--brand) 12%, var(--m2)) !important;
+}
+
+/* Colours Teams writes as plain values, without a variable. Your own
+   chat messages: */
+.fui-ChatMyMessage__body {
+  background-color: color-mix(in srgb, var(--brand) 12%, var(--m3)) !important;
+}
+/* Calendar events in the default calendar colour, which the calendar
+   sets inline: Teams' purple (#7F85F5) at 90 %, and a darker one for
+   past events. Matched by that value, so categories and other
+   calendars keep the colours chosen for them. */
+[style*="background-color: rgba(127, 133, 245, 0.9)"] {
+  background-color: var(--brand) !important;
+  border-color: var(--brand) !important;
+}
+[style*="background-color: rgba(76, 80, 147, 0.9)"] {
+  background-color: var(--brand2) !important;
+  border-color: var(--brand2) !important;
+}
+[style*="color: rgb(127, 133, 245)"] {
+  color: var(--brand) !important;
+}
+
+/* Teams' older calendar and meeting views (event details, replies,
+   tracking, scheduling): fixed colours per theme (".darkV2 ..."), no
+   variables. Matched by the start of their class names; the ends are
+   hashes that change. Only the surfaces and the purple: their greys for
+   lines and text are close enough. The extra :root outweighs the ones
+   Teams marks !important. */
+:root .darkV2 :is(
+  [class*="create-update-event-renderer_eventContainer"],
+  [class*="create-update-event-renderer_eventContainer"] .ms-CommandBar,
+  [class*="title-bar-renderer_titleBar_"],
+  [class*="tracking-view-renderer_trackingViewFocusZone_"],
+  [class*="date-bar-renderer_wrapper_"],
+  [class*="sticky-column-renderer_cellWrapperWithBorder_"],
+  [class*="scheduling-assistant-wrapper_gridWrapper_"],
+  [class*="mousemove-handler_wrapper_"],
+  [class*="time-block-card_header_"],
+  [class*="scheduling-form-shimmer-renderer_wrapper_"],
+  [class*="scheduling-form-shimmer-renderer_titleBar_"]
+) {
+  background: var(--m2) !important;
+  border-color: var(--m1) !important;
+}
+:root .darkV2 :is(
+  [class*="create-update-event-renderer_eventTitle_"],
+  [class*="base-picker-renderer_scroll_"],
+  [class*="room-list-container_locationButton_"],
+  [class*="room-list-container_freeTextButton_"],
+  [class*="meeting-subject_categoryPillsWrapper_"],
+  [class*="meeting-subject_inputBoxWrapper_"],
+  [class*="date-bar-renderer_inRange_"]
+) {
+  background: var(--m3) !important;
+}
+:root .darkV2 :is(
+  [class*="rsvp-with-message_responseAccept_"],
+  [class*="rsvp-with-message_responseTentative_"],
+  [class*="rsvp-with-message_responseDecline_"],
+  [class*="meeting-subject_contextualMenuPill_"],
+  [class*="scheduling-form-shimmer-renderer_shimmerDetails_"]
+) {
+  background: var(--m1) !important;
+}
+:root .darkV2 :is(
+  [class*="title-bar-renderer_calendarIcon_"],
+  [class*="scheduling-form-shimmer-renderer_calendarIcon_"],
+  [class*="event-card_dot_"],
+  [class*="time-block-card_dot_"],
+  [class*="weekdays-selection-renderer_weekdaysSelectionWrapper_"] .ms-Button.is-checked,
+  [class*="rsvp-with-message_highlightTentative_"] [class*="rsvp-with-message_responseTentative_"],
+  [class*="rsvp-with-message_tentativeCenter_"]:hover [class*="rsvp-with-message_responseTentative_"]
+),
+:root .darkV2:is([class*="quick-callout_quickCallout_"]),
+:root .darkV2[class*="quick-callout_quickCallout_"] :is(.ms-Callout-main, .ms-Callout-beak) {
+  background: var(--brand) !important;
+  color: var(--on-brand) !important;
+}
+:root .darkV2 [class*="attendee-availability_statusBusy_"] :is(
+  [class*="attendee-availability_subjectWrapper_"],
+  [class*="attendee-availability_subjectWrapperInner_"]
+) {
+  background: color-mix(in srgb, var(--brand) 18%, var(--m2)) !important;
+}
+/* Their links and accents in Teams' light purple. */
+:root .darkV2 :is(
+  [class*="create-update-event-renderer_eventContainerWithFirstChild_"] .ms-CommandBar .ms-OverflowSet-item:first-child button:first-child,
+  [class*="create-update-event-renderer_panelCommandBarButton_"]:is(:hover, :active),
+  [class*="show-or-hide-meeting-info-renderer_showOrHideButton_"],
+  [class*="go-to-series-renderer_goToSeries_"],
+  [class*="calendar-meeting-suggested-time-renderer_suggestedTime_"],
+  [class*="calendar-people-picker-wrapper_actionButton_"],
+  [class*="recurrence-end-renderer_actionButton_"],
+  [class*="sticky-column-renderer_picker_"] .ms-Button,
+  [class*="share-link-dialog_meetingOptionsComponent_"] a,
+  [class*="event-card_statusTentative_"],
+  [class*="time-block-card_statusTentative_"],
+  [class*="time-block-card_info_"],
+  [class*="attendee-availability_eventBlock_"]
+) {
+  color: var(--brand) !important;
+}
+:root .darkV2 [class*="time-block-renderer_block_"] {
+  background-color: color-mix(in srgb, var(--brand) 15%, transparent) !important;
+  border-color: var(--brand) !important;
+}
+/* The Join button of a meeting. */
+[data-tid="calv2-sf-join"] {
+  background: var(--brand) !important;
+  border-color: var(--brand) !important;
+  color: var(--on-brand) !important;
+}
+[data-tid="calv2-sf-join"]:hover {
+  background: color-mix(in srgb, var(--on-brand) 8%, var(--brand)) !important;
 }
