@@ -140,10 +140,15 @@ let
   # patch looks up the site's cloud id once and sends the API requests to
   # api.atlassian.com/ex/jira/<cloud id>. Delete it once t3code does that
   # itself.
+  # TEMP(flake-update): T3's Jira filters know no status by name and cannot
+  # leave out a label. With this patch a search that starts with `jql:` is
+  # added to the query as JQL, e.g.
+  #   jql: status = "Test" AND (labels IS EMPTY OR labels NOT IN ("X"))
   t3codeUnwrapped = t3codeNewest.unwrapped.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
       ./t3code-unreadable-checks.patch
       ./t3code-jira-scoped-token.patch
+      ./t3code-jira-jql-search.patch
     ];
   });
   t3codeBase = t3codeNewest.override {

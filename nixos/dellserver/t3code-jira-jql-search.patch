@@ -1,0 +1,37 @@
+diff --git a/packages/issue-tracker-jira/src/server/JiraIssueTracker.ts b/packages/issue-tracker-jira/src/server/JiraIssueTracker.ts
+index 1517e78..8cfc9b8 100644
+--- a/packages/issue-tracker-jira/src/server/JiraIssueTracker.ts
++++ b/packages/issue-tracker-jira/src/server/JiraIssueTracker.ts
+@@ -356,9 +356,12 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, JiraApi.JiraA
+             : ((yield* jira.findUsers(input.assignee)).find((user) =>
+                 sameText(user.displayName, input.assignee!),
+               )?.accountId ?? input.assignee);
++        // `jql: <clause>` is JQL as written, joined to the others with AND, so the project and
++        // the other filters still hold. Only this filters by a status name or leaves out a label.
++        const ownJql = /^jql:\s*(\S.*)$/isu.exec(input.query?.trim() ?? "")?.[1] ?? null;
+         // `ENG-12`, `#12` or `12` also asks for that one issue of this project.
+         const reference =
+-          input.query === undefined
++          input.query === undefined || ownJql !== null
+             ? null
+             : new RegExp(`^(?:${project}-|#)?([1-9]\\d*)$`, "iu").exec(input.query.trim());
+         const jql = (withReference: boolean) =>
+@@ -372,11 +375,13 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, JiraApi.JiraA
+             ...(input.labels ?? []).map((label) => `labels = ${quoted(label)}`),
+             ...(input.query === undefined
+               ? []
+-              : [
+-                  reference !== null && withReference
+-                    ? `(text ~ ${quoted(input.query)} OR key = ${quoted(`${project}-${reference[1]}`)})`
+-                    : `text ~ ${quoted(input.query)}`,
+-                ]),
++              : ownJql !== null
++                ? [`(${ownJql})`]
++                : [
++                    reference !== null && withReference
++                      ? `(text ~ ${quoted(input.query)} OR key = ${quoted(`${project}-${reference[1]}`)})`
++                      : `text ~ ${quoted(input.query)}`,
++                  ]),
+           ].join(" AND ") + ` ORDER BY ${input.sort === "created" ? "created" : "updated"} DESC`;
+         const run = (withReference: boolean) =>
+           jira.search({ jql: jql(withReference), limit: input.limit, pageToken: input.cursor });
