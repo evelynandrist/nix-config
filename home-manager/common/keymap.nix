@@ -22,11 +22,6 @@ in
   keymap.binds = [
     { mods = [ "mod" ]; key = "return"; app = "terminal"; }
     { mods = [ "mod" ]; key = "Q"; close = true; }
-    {
-      mods = [ "mod" ]; key = "M";
-      comment = "quit the compositor; AeroSpace has no equivalent";
-      raw.hyprland = "hl.dsp.exit()";
-    }
     { mods = [ "mod" ]; key = "E"; app = "fileManager"; }
     { mods = [ "mod" "shift" ]; key = "space"; toggleFloat = true; }
     { mods = [ "mod" ]; key = "D"; app = "menu"; }

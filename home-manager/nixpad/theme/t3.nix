@@ -41,8 +41,10 @@ let
     input = see' 70 "outline_variant";
     focus = c' "primary";
 
-    surface = see' 85 "surface_container_lowest";
-    surface-raised = see' 90 "surface_container_low";
+    # Mixed with the page colour, not with what lies below: the same on the
+    # page, solid in dialogs over the chat.
+    surface = mix' 85 "surface_container_lowest" "surface";
+    surface-raised = mix' 90 "surface_container_low" "surface";
     surface-overlay = c' "surface_container";
 
     accent = c' "primary";

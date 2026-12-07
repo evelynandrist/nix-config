@@ -92,7 +92,6 @@ in {
     slurp
     wdisplays
     wl-clipboard
-    wlsunset
     wofi
     wpgtk
   ];
@@ -248,7 +247,6 @@ in {
     XDG_SESSION_TYPE = "wayland";
     XDG_CURRENT_DESKTOP = "Hyprland";
     XDG_SESSION_DESKTOP = "Hyprland";
-    XCURSOR_SIZE = 128;
   };
 
   xdg.portal = {
@@ -306,12 +304,17 @@ in {
         { output = ""; mode = "highres"; position = "auto"; scale = 2.5; }
       ];
       env = [
-        { _args = [ "XCURSOR_SIZE" "128" ]; }
         { _args = [ "GDK_SCALE" "2" ]; }
       ];
       config = {
         xwayland = {
           force_zero_scaling = true;
+        };
+        # XCursor themes, not hyprcursor: with hyprcursor Hyprland gives
+        # XWayland the cursor already scaled for the panel, and X apps then
+        # show it scaled twice (2.5 x 2.5). The cursor is theme.nix's.
+        cursor = {
+          enable_hyprcursor = false;
         };
         general = {
           gaps_in = 20;
@@ -373,7 +376,7 @@ in {
         { match.title = "^(Picture-in-Picture)$"; float = true; pin = true; }
       ];
       layer_rule = [
-        { match.namespace = "waybar"; blur = true; }
+        { match.namespace = "waybar"; blur = true; ignore_alpha = 0.2; }
       ];
       curve = [
         { _args = [ "myBezier" { type = "bezier"; points = [ [ 0.05 0.9 ] [ 0.1 1.05 ] ]; } ]; }

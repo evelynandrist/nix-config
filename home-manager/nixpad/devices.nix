@@ -4,8 +4,8 @@
 # in the bar (waybar.nix uses keymap.apps.wifi and .bluetooth). nmtui and not
 # impala: impala only talks to iwd, and nixpad runs NetworkManager.
 #
-# There is no notification daemon yet, so udiskie and airpods-connect say
-# nothing for now; the AirPods play their own sound when they connect.
+# udiskie and airpods-connect report through the notification daemon
+# (notifications.nix); the AirPods play their own sound when they connect.
 { config, lib, pkgs, ... }:
 let
   exec = cmd: "hl.dsp.exec_cmd(${lib.generators.toLua { } cmd})";
@@ -21,17 +21,18 @@ let
   # retrying is all it takes. Found by name so no address is in this repo.
   airpods-connect = pkgs.writeShellApplication {
     name = "airpods-connect";
-    runtimeInputs = [ pkgs.bluez pkgs.gnugrep pkgs.coreutils ];
+    runtimeInputs = [ pkgs.bluez pkgs.gnugrep pkgs.coreutils pkgs.libnotify ];
     text = ''
       mac=$(bluetoothctl devices Paired | grep -i airpods | head -n1 | cut -d' ' -f2)
       if [ -z "$mac" ]; then
-        echo "no paired AirPods" >&2
+        notify-send -a AirPods "No paired AirPods"
         exit 1
       fi
       for _ in 1 2 3 4 5; do
         bluetoothctl connect "$mac" && exit 0
         sleep 2
       done
+      notify-send -a AirPods "AirPods did not connect" "Tried five times."
       exit 1
     '';
   };

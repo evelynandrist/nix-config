@@ -13,7 +13,7 @@ in {
         height = 30;
         position = "top";
         margin = "10";
-        modules-left = [ "custom/menu" "hyprland/workspaces" ];
+        modules-left = [ "custom/menu" "hyprland/workspaces" "custom/music" ];
         modules-center = [ "custom/wf-recorder" "hyprland/submap" ];
         modules-right = [
           # informational
@@ -29,14 +29,12 @@ in {
           "bluetooth"
 
           # media
-          "custom/playerctl"
-          "idle_inhibitor"
-          # "custom/dnd"
+          "custom/notification"
           "pulseaudio"
           "custom/brightness"
 
           # system
-          # "custom/sunset"
+          "custom/nightlight"
 	  "power-profiles-daemon"
 
           "tray"
@@ -200,17 +198,6 @@ in {
           on-click = "activate";
         };
 
-        "idle_inhibitor" = {
-          format = "{icon}";
-          format-icons = {
-            activated = "󰒳";
-            deactivated = "󰒲";
-          };
-          tooltip = true;
-          tooltip-format-activated = "power-saving disabled";
-          tooltip-format-deactivated = "power-saving enabled";
-        };
-
         # Not the "backlight" module: the panel is OLED and is deliberately pinned to
         # 100% so it never PWM-dims, so sysfs would just read a constant. Dimming is
         # gamma-side, so read the level from oled-brightness instead. It signals
@@ -218,7 +205,8 @@ in {
         "custom/brightness" = {
           exec = "oled-brightness waybar";
           return-type = "json";
-          format = "{icon} {text}%";
+          # The level is in the tooltip; the icon has three steps.
+          format = "{icon}";
           format-icons = [ "󰃞" "󰃟" "󰃠" ];
           interval = "once";
           signal = 9;
@@ -228,8 +216,9 @@ in {
 
         pulseaudio = {
           scroll-step = 5;
-          format = "{icon} {volume}%{format_source}";
-          format-muted = "󰖁 {format_source}";
+          # The volume is in the tooltip; the icon has three steps.
+          format = "{icon}{format_source}";
+          format-muted = "󰖁{format_source}";
           format-source = "";
           format-source-muted = " 󰍭";
           format-icons = {
@@ -272,25 +261,11 @@ in {
           tooltip-format = "{}";
         };
 
+        # The short name (us, ch): the full one does not fit next to the
+        # rest and was cut to "En…".
         "hyprland/language" = {
-          format = " {}";
-          min-length = 5;
+          format = " {short}";
           tooltip = false;
-        };
-
-        "custom/sunset" = {
-          interval = "once";
-          tooltip = true;
-          return-type = "json";
-          format = "{icon}";
-          format-icons = {
-            on = "󰌵";
-            off = "󰌶";
-          };
-          exec = "fallback_latitude=50.1 fallback_longitude=8.7 latitude= longitude= $HOME/.config/hypr/scripts/sunset.sh";
-          on-click = "$HOME/.config/hypr/scripts/sunset.sh toggle; pkill -RTMIN+6 waybar";
-          exec-if = "$HOME/.config/hypr/scripts/sunset.sh check";
-          signal = 6;
         };
 
         "custom/wf-recorder" = {
@@ -313,37 +288,6 @@ in {
           exec-if = "[ -x \"$(command -v gh)\" ] && gh auth status 2>&1 | grep -q -m 1 'Logged in' && gh api '/notifications' -q 'length' | grep -q -m 1 '0' ; test $? -eq 1";
           on-click = "xdg-open https://github.com/notifications && sleep 30 && pkill -RTMIN+4 waybar";
           signal = 4;
-        };
-
-        "custom/playerctl" = {
-          interval = "once";
-          tooltip = true;
-          return-type = "json";
-          format = "{icon}";
-          format-icons = {
-            Playing = "󰏦";
-            Paused = "󰐍";
-          };
-          exec = "playerctl metadata --format '{\"alt\": \"{{status}}\", \"tooltip\": \"{{playerName}}:  {{markup_escape(title)}} - {{markup_escape(artist)}}\" }'";
-          on-click = "playerctl play-pause; pkill -RTMIN+5 waybar";
-          on-click-right = "playerctl next; pkill -RTMIN+5 waybar";
-          on-scroll-up = "playerctl position 10+; pkill -RTMIN+5 waybar";
-          on-scroll-down = "playerctl position 10-; pkill -RTMIN+5 waybar";
-          signal = 5;
-        };
-
-        "custom/dnd" = {
-          interval = "once";
-          return-type = "json";
-          format = "{}{icon}";
-          format-icons = {
-            default = "󰚢";
-            dnd = "󰚣";
-          };
-          on-click = "makoctl mode | grep 'do-not-disturb' && makoctl mode -r do-not-disturb || makoctl mode -a do-not-disturb; pkill -RTMIN+11 waybar";
-          on-click-right = "makoctl restore";
-          exec = "printf '{\"alt\":\"%s\",\"tooltip\":\"mode: %s\"}' $(makoctl mode | grep -q 'do-not-disturb' && echo dnd || echo default) $(makoctl mode | tail -1)";
-          signal = 11;
         };
 
 	"power-profiles-daemon" = {
@@ -486,7 +430,7 @@ window#waybar {
 #custom-github,
 #custom-clipboard,
 #custom-zeit,
-#custom-dnd,
+#custom-notification,
 #bluetooth,
 #battery,
 #clock,
@@ -496,25 +440,28 @@ window#waybar {
 #network,
 #pulseaudio,
 #temperature,
-#idle_inhibitor,
 #custom-brightness,
 #language,
 #custom-adaptive-light,
-#custom-sunset,
-#custom-playerctl,
+#custom-nightlight,
+#custom-music,
 #power-profiles-daemon,
 #tray {
     color: @theme_fg_color;
-    padding-left: 10px;
-    padding-right: 10px;
+    /* 7 px a side, not 10: ten workspaces, a title and the cat in the
+       middle need the room. */
+    padding-left: 7px;
+    padding-right: 7px;
 }
 
 /* -----------------------------------------------------------------------------
  * Module styles
  * -------------------------------------------------------------------------- */
 
-#power-profiles-daemon {
-  padding-right: 20px;
+/* The tray sits against the clock's background, so its own gap on that
+   side is all there is: as wide as the gap between two modules. */
+#tray {
+  padding-right: 14px;
 }
 
 #custom-scratchpad,
@@ -614,8 +561,8 @@ window#waybar {
     border-top: 2px solid transparent;
     /* To compensate for the top border and still have vertical centering */
     padding-bottom: 2px;
-    padding-left: 10px;
-    padding-right: 10px;
+    padding-left: 6px;
+    padding-right: 6px;
     color: @theme_selected_bg_color;
 }
 
@@ -643,6 +590,26 @@ window#waybar {
 #custom-wf-recorder {
     color: @error_color;
     padding-right: 10px;
+}
+
+#custom-music.paused,
+#custom-music.stopped {
+    color: alpha(@theme_fg_color, 0.6);
+}
+
+#custom-nightlight.off {
+    color: alpha(@theme_fg_color, 0.45);
+}
+
+#custom-nightlight.on {
+    color: @yellow;
+}
+
+#custom-notification.dnd-none,
+#custom-notification.dnd-notification,
+#custom-notification.dnd-inhibited-none,
+#custom-notification.dnd-inhibited-notification {
+    color: @warning_color;
 }
     '';
   };

@@ -1,5 +1,9 @@
 # The T3 window: T3 on dellserver (nixos/dellserver/agent.nix) in a Zen
-# profile of its own, alone on workspace 1. `t3` has no
+# profile of its own, alone on workspace 1. Workspace 1 moves to the
+# monitor above the laptop (DP-1 or the work monitor, see hyprland.nix)
+# whenever one is connected, also at login, and Hyprland hands it back to
+# the laptop when it is unplugged. A workspace rule can name only one
+# monitor, hence the hook. `t3` has no
 # client-only mode, so the client is this browser window; nixpad runs no
 # T3 server. The profile is paired with dellserver once, by hand.
 #
@@ -15,7 +19,10 @@
 { config, lib, pkgs, ... }:
 let
   url = "https://t3.internal.qwt.ch";
-  start = "zen-beta -P t3 --name=t3 --class=t3 ${url}";
+  # No URL: T3 is the profile's homepage (below). Since Zen 1.25 a URL on
+  # the command line counts as a link from another app and opens in a
+  # "Little Zen" window of its own, next to the normal window.
+  start = "zen-beta -P t3 --name=t3 --class=t3";
   # Starting it a second time would only show "Zen is already running".
   t3-window = pkgs.writeShellApplication {
     name = "t3-window";
@@ -50,9 +57,9 @@ in {
       "zen.theme.content-element-separation" = 0;
       "zen.widget.linux.transparency" = true;
       "browser.tabs.allow_transparent_browser" = true;
-      # Each start opens only T3. Zen's default (3) restores the last
-      # session, and the URL in `start` came on top of it, one more tab per
-      # restart. Without it Zen restores only pinned tabs, unless the last
+      # Each start opens only T3, as the homepage. Zen's default (3)
+      # restores the last session instead, with whatever tabs T3 opened.
+      # Without it Zen restores only pinned tabs, unless the last
       # run crashed; theme-switch's kill can count as one, so not then
       # either. After a Zen update it still restores everything once.
       "browser.startup.page" = 1;
@@ -64,8 +71,15 @@ in {
 
   wayland.windowManager.hyprland = {
     extraConfig = ''
+      local function t3_to_external(mon)
+        if mon.name ~= "DP-1" and not mon.description:find("HP E242", 1, true) then return end
+        if not hl.get_workspace("1") then return end
+        hl.dispatch(hl.dsp.workspace.move({ workspace = "1", monitor = mon.name }))
+      end
+      hl.on("monitor.added", t3_to_external)
       hl.on("hyprland.start", function()
         hl.exec_cmd(${lib.generators.toLua { } start})
+        for _, mon in ipairs(hl.get_monitors()) do t3_to_external(mon) end
       end)
     '';
     settings = {

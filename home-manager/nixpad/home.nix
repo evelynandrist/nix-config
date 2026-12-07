@@ -21,6 +21,11 @@
     ./files.nix
     ./t3-tunnel.nix
     ./wofi.nix
+    ./notifications.nix
+    ./nightlight.nix
+    ./music.nix
+    ./teams.nix
+    ./cat.nix
     # ./firefox.nix
     ./zen-browser.nix
     ./latex.nix
@@ -47,12 +52,4 @@
     enable = true;
     nix-direnv.enable = true;
   };
-
-  # home.pointerCursor = {
-  #   name = "Catppuccin-Mocha-Dark-Cursors";
-  #   package = pkgs.catppuccin-cursors.mochaDark;
-  #   size = 128;
-  #   x11.enable = true;
-  #   gtk.enable = true;
-  # };
 }

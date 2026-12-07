@@ -2,9 +2,10 @@
 # wallpaper thumbnails, searchable by file name although the names are
 # hidden. It is a normal window, so it pops in like the launcher (mod+D).
 # Picking one fades it in with awww, and matugen derives a palette from it
-# that kitty, waybar, wofi, the window borders and hyprlock pick up without
-# a restart, and the T3 window restarts with them. GTK apps, zathura,
-# vimiv and Zen get it when they next start.
+# that kitty, waybar, wofi, the notifications, the window borders and
+# hyprlock pick up without a restart, and the T3 window restarts with
+# them. GTK apps, zathura, vimiv, Zen and Teams get it when they next
+# start.
 #
 # matugen and not the nix-colors/wpgtk palette this replaces: of the
 # methods measured on the six wallpapers in ./wallpapers, it was the only one
@@ -21,6 +22,13 @@
 # copy of the chosen wallpaper: logging in and restoring never touch the
 # Share, so they work away from home too. Activation regenerates them from
 # the current wallpaper, so a fresh home or a changed template is never left without.
+#
+# The cursor follows too: of the 28 dark Material Bibata themes
+# (pkgs/material-bibata-cursor), the one nearest to the palette's primary
+# colour. It is linked as Bibata-Material-Current in ~/.local/share/icons,
+# the one name Hyprland, GTK and X apps are given. Hyprland draws the new
+# one at once, and with it the cursor in kitty, Zen and Electron apps;
+# GTK3 and X apps get it when they next start.
 { config, lib, pkgs, ... }:
 let
   state = "${config.xdg.stateHome}/theme";
@@ -35,6 +43,10 @@ let
   ];
   defaultWallpaper = ./wallpapers/sea-of-clouds.jpg;
 
+  cursors = pkgs.material-bibata-cursor;
+  cursorTheme = "Bibata-Material-Current";
+  cursorSize = 24;
+
   templates = {
     kitty = "kitty.conf";
     colors = "colors.css";
@@ -43,6 +55,7 @@ let
     gtk = "gtk.css";
     zathura = "zathura";
     vimiv = "vimiv";
+    teams = "teams.css";
   };
 
   # Both Zen profiles' userChrome.css: the see-through page area, then the
@@ -123,6 +136,9 @@ let
     name = "theme-switch";
     runtimeInputs = with pkgs; [
       awww matugen wofi imagemagick procps coreutils findutils gawk jq
+      swaynotificationcenter
+      python3
+      wayland-bongocat
       config.wayland.windowManager.hyprland.package
     ];
     text = ''
@@ -145,12 +161,32 @@ let
         # Without --source-color-index matugen asks which colour to use.
         matugen image "$1" -c ${matugenConfig} -t "scheme-$scheme" -m dark \
           --source-color-index 0 -q
+        cursor
+      }
+
+      # The cursor theme nearest to the new primary colour, linked under
+      # the one name everything is given.
+      cursor() {
+        local primary key icons=${lib.escapeShellArg "${config.xdg.dataHome}/icons"}
+        primary=$(sed -n 's/^@define-color primary \(#[0-9a-fA-F]\{6\}\);$/\1/p' "$state/colors.css")
+        key=$(python3 -I ${cursors}/share/material-bibata-cursor/color_match.py \
+                "$primary" ${cursors}/share/material-bibata-cursor/themes.json \
+                --mode dark 2>/dev/null) || key=Classic
+        [ -d "${cursors}/share/icons/Bibata-Material-$key" ] || key=Classic
+        mkdir -p "$icons"
+        ln -sfn "${cursors}/share/icons/Bibata-Material-$key" "$icons/${cursorTheme}"
+        echo "Bibata-Material-$key" > "$state/cursor"
       }
 
       reload() {
         pkill -USR1 kitty || true
         pkill -USR2 waybar || true
+        swaync-client -rs -sw >/dev/null 2>&1 || true
         hyprctl eval "dofile(\"$state/hyprland.lua\")" >/dev/null || true
+        # By its own name: Hyprland does not reload a theme it already has.
+        hyprctl setcursor "$(cat "$state/cursor")" ${toString cursorSize} >/dev/null || true
+        # The cat in the bar (cat.nix) is pleased.
+        bongocat --emote sparkle >/dev/null 2>&1 || true
         restart_t3
       }
 
@@ -258,7 +294,8 @@ let
 
   exec = cmd: "hl.dsp.exec_cmd(${lib.generators.toLua { } cmd})";
 in {
-  home.packages = [ theme-switch pkgs.awww pkgs.matugen ];
+  # The cursors by their own names too, for the switch (see reload).
+  home.packages = [ theme-switch pkgs.awww pkgs.matugen cursors ];
 
   home.activation.theme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${theme-switch}/bin/theme-switch init
@@ -327,5 +364,17 @@ in {
     gtk4.theme = null;
     gtk3.extraCss = ''@import url("file://${state}/gtk.css");'';
     gtk4.extraCss = ''@import url("file://${state}/gtk.css");'';
+    cursorTheme = { name = cursorTheme; size = cursorSize; };
   };
+
+  # Dark is also the preference apps ask the portal for. Without it they
+  # see "no preference" and take light: Teams (which follows it, see
+  # teams.nix) and Electron apps, libadwaita apps, websites in Zen.
+  dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
+
+  # For Hyprland (which uses XCursor themes, see hyprland.nix) and X apps.
+  wayland.windowManager.hyprland.settings.env = [
+    { _args = [ "XCURSOR_THEME" cursorTheme ]; }
+    { _args = [ "XCURSOR_SIZE" (toString cursorSize) ]; }
+  ];
 }

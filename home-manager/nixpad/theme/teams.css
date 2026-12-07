@@ -1,0 +1,427 @@
+/* Teams (teams-for-linux) in the wallpaper's colours. Teams draws with
+   Fluent UI 9, whose colours are CSS variables that a FluentProvider sets
+   on its element; these win over them with !important. Fluent's own
+   names say what each one is for, so the mapping goes by name: the
+   Neutral backgrounds onto the Material surface ladder in the same order
+   (Background6 lightest, Background5 darkest), Brand onto primary.
+   Hover, pressed and selected are Material state layers: on_surface (or
+   on_primary) mixed in at 8, 12 and 10 %. The Subtle ones mix into
+   transparent, so they work on any background.
+
+   Left to Teams: the status and avatar palette (red, green, presence),
+   shadows, the high-contrast set and the Copilot glow.
+
+   Found with a saved copy of Teams in a browser, every variable its
+   stylesheet uses painted magenta until none showed. */
+:root, body, [class*="fui-FluentProvider"] {
+  --m0: {{colors.surface_container_lowest.default.hex}};
+  --m1: {{colors.surface.default.hex}};
+  --m2: {{colors.surface_container_low.default.hex}};
+  --m3: {{colors.surface_container.default.hex}};
+  --m4: {{colors.surface_container_high.default.hex}};
+  --m5: {{colors.surface_container_highest.default.hex}};
+  --fg: {{colors.on_surface.default.hex}};
+  --fg2: {{colors.on_surface_variant.default.hex}};
+  --outline: {{colors.outline.default.hex}};
+  --outline2: {{colors.outline_variant.default.hex}};
+  --brand: {{colors.primary.default.hex}};
+  --on-brand: {{colors.on_primary.default.hex}};
+  --brand2: {{colors.primary_container.default.hex}};
+  --on-brand2: {{colors.on_primary_container.default.hex}};
+  --brand-dim: {{colors.primary_fixed_dim.default.hex}};
+  --secondary: {{colors.secondary.default.hex}};
+  --tertiary: {{colors.tertiary.default.hex}};
+  --inv: {{colors.inverse_surface.default.hex}};
+  --on-inv: {{colors.inverse_on_surface.default.hex}};
+  --inv-brand: {{colors.inverse_primary.default.hex}};
+
+  /* Backgrounds */
+  --colorNeutralBackground1: var(--m3) !important;
+  --colorNeutralBackground1Hover: color-mix(in srgb, var(--fg) 8%, var(--m3)) !important;
+  --colorNeutralBackground1Pressed: color-mix(in srgb, var(--fg) 12%, var(--m3)) !important;
+  --colorNeutralBackground1Selected: color-mix(in srgb, var(--fg) 10%, var(--m3)) !important;
+  --colorNeutralBackground2: var(--m2) !important;
+  --colorNeutralBackground2Hover: color-mix(in srgb, var(--fg) 8%, var(--m2)) !important;
+  --colorNeutralBackground2Pressed: color-mix(in srgb, var(--fg) 12%, var(--m2)) !important;
+  --colorNeutralBackground2Selected: color-mix(in srgb, var(--fg) 10%, var(--m2)) !important;
+  --colorNeutralBackground3: var(--m1) !important;
+  --colorNeutralBackground3Hover: color-mix(in srgb, var(--fg) 8%, var(--m1)) !important;
+  --colorNeutralBackground3Pressed: color-mix(in srgb, var(--fg) 12%, var(--m1)) !important;
+  --colorNeutralBackground3Selected: color-mix(in srgb, var(--fg) 10%, var(--m1)) !important;
+  --colorNeutralBackground4: var(--m1) !important;
+  --colorNeutralBackground4Hover: color-mix(in srgb, var(--fg) 8%, var(--m1)) !important;
+  --colorNeutralBackground4Pressed: color-mix(in srgb, var(--fg) 12%, var(--m1)) !important;
+  --colorNeutralBackground4Selected: color-mix(in srgb, var(--fg) 10%, var(--m1)) !important;
+  --colorNeutralBackground5: var(--m1) !important;
+  --colorNeutralBackground5Hover: color-mix(in srgb, var(--fg) 8%, var(--m1)) !important;
+  --colorNeutralBackground5Pressed: color-mix(in srgb, var(--fg) 12%, var(--m1)) !important;
+  --colorNeutralBackground5Selected: color-mix(in srgb, var(--fg) 10%, var(--m1)) !important;
+  --colorNeutralBackground6: var(--m4) !important;
+  --colorNeutralBackgroundStatic: var(--m4) !important;
+  --colorNeutralBackgroundDisabled: var(--m1) !important;
+  --colorNeutralBackgroundAlpha: color-mix(in srgb, var(--m2) 50%, transparent) !important;
+  --colorNeutralBackgroundAlpha2: color-mix(in srgb, var(--m1) 70%, transparent) !important;
+  --colorNeutralBackgroundInverted: var(--inv) !important;
+  --colorNeutralBackgroundInvertedHover: color-mix(in srgb, var(--on-inv) 8%, var(--inv)) !important;
+  --colorNeutralBackgroundInvertedPressed: color-mix(in srgb, var(--on-inv) 12%, var(--inv)) !important;
+  --colorNeutralBackgroundInvertedSelected: color-mix(in srgb, var(--on-inv) 10%, var(--inv)) !important;
+  --colorNeutralBackgroundInvertedDisabled: color-mix(in srgb, var(--fg) 12%, transparent) !important;
+  --colorNeutralCardBackground: var(--m3) !important;
+  --colorNeutralCardBackgroundHover: color-mix(in srgb, var(--fg) 8%, var(--m3)) !important;
+  --colorNeutralCardBackgroundPressed: color-mix(in srgb, var(--fg) 12%, var(--m3)) !important;
+  --colorNeutralCardBackgroundDisabled: var(--m2) !important;
+  --colorNeutralStencil1: var(--m4) !important;
+  --colorNeutralStencil2: var(--m3) !important;
+  --colorNeutralStencil1Alpha: color-mix(in srgb, var(--fg) 12%, transparent) !important;
+  --colorNeutralStencil2Alpha: color-mix(in srgb, var(--fg) 6%, transparent) !important;
+  --colorSubtleBackgroundHover: color-mix(in srgb, var(--fg) 8%, transparent) !important;
+  --colorSubtleBackgroundPressed: color-mix(in srgb, var(--fg) 12%, transparent) !important;
+  --colorSubtleBackgroundSelected: color-mix(in srgb, var(--fg) 10%, transparent) !important;
+  --colorSubtleBackgroundLightAlphaHover: color-mix(in srgb, var(--fg) 8%, transparent) !important;
+  --colorSubtleBackgroundLightAlphaPressed: color-mix(in srgb, var(--fg) 12%, transparent) !important;
+  --colorSubtleBackgroundLightAlphaSelected: color-mix(in srgb, var(--fg) 10%, transparent) !important;
+  --colorSubtleBackgroundInvertedHover: color-mix(in srgb, var(--on-inv) 8%, transparent) !important;
+  --colorSubtleBackgroundInvertedPressed: color-mix(in srgb, var(--on-inv) 12%, transparent) !important;
+  --colorSubtleBackgroundInvertedSelected: color-mix(in srgb, var(--on-inv) 10%, transparent) !important;
+  /* Teams' own: the chat and channel list, the left rail's tabs, the
+     newer glass surfaces. */
+  --colorDefaultBackground7: var(--m2) !important;
+  --colorALTabBackground: var(--m2) !important;
+  --colorBackgroundAcrylicColorized: var(--m2) !important;
+  --colorBackgroundAcrylicColorizedFallback: var(--m2) !important;
+  --colorBackgroundNeutralHeavy: var(--m5) !important;
+  --colorBackgroundOverlay: color-mix(in srgb, var(--m0) 60%, transparent) !important;
+  --colorOverlayCustom: color-mix(in srgb, var(--m0) 60%, transparent) !important;
+  --colorGlass50: color-mix(in srgb, var(--m3) 50%, transparent) !important;
+  --colorGlassBackgroundOnCanvas: var(--m2) !important;
+  --colorGlassBackgroundActive: var(--m4) !important;
+  --colorGlassBackgroundInteracted: var(--m4) !important;
+  --colorGlassBackgroundGradientBase: var(--m2) !important;
+  --colorGlassBackgroundGradientFallback: var(--m2) !important;
+  --colorGroundGlass: var(--m2) !important;
+  --colorGroundGlassBorder: var(--outline2) !important;
+  --colorTray: var(--m1) !important;
+  --colorTrayFallback: var(--m1) !important;
+  --colorSurfaceGradient: var(--m1) !important;
+  --colorAvatarBackground: var(--m4) !important;
+  --colorAvatar: var(--fg2) !important;
+  --colorPrimaryBackgroundInteracted: var(--brand2) !important;
+  --colorScrollbarOverlay: var(--outline) !important;
+
+  /* Text and icons */
+  --colorNeutralForeground1: var(--fg) !important;
+  --colorNeutralForeground1Hover: var(--fg) !important;
+  --colorNeutralForeground1Pressed: var(--fg) !important;
+  --colorNeutralForeground1Selected: var(--fg) !important;
+  --colorNeutralForeground1Static: var(--m1) !important;
+  --colorNeutralForeground2: var(--fg2) !important;
+  --colorNeutralForeground2Hover: var(--fg) !important;
+  --colorNeutralForeground2Pressed: var(--fg) !important;
+  --colorNeutralForeground2Selected: var(--fg) !important;
+  --colorNeutralForeground2BrandHover: var(--brand) !important;
+  --colorNeutralForeground2BrandPressed: var(--brand) !important;
+  --colorNeutralForeground2BrandSelected: var(--brand) !important;
+  --colorNeutralForeground2Link: var(--fg2) !important;
+  --colorNeutralForeground2LinkHover: var(--fg) !important;
+  --colorNeutralForeground2LinkPressed: var(--fg) !important;
+  --colorNeutralForeground2LinkSelected: var(--fg) !important;
+  --colorNeutralForeground3: color-mix(in srgb, var(--fg2) 70%, var(--outline)) !important;
+  --colorNeutralForeground3Hover: var(--fg2) !important;
+  --colorNeutralForeground3Pressed: var(--fg2) !important;
+  --colorNeutralForeground3Selected: var(--fg2) !important;
+  --colorNeutralForeground3BrandHover: var(--brand) !important;
+  --colorNeutralForeground3BrandPressed: var(--brand) !important;
+  --colorNeutralForeground3BrandSelected: var(--brand) !important;
+  --colorNeutralForeground4: var(--outline) !important;
+  --colorNeutralForegroundDisabled: color-mix(in srgb, var(--fg) 38%, var(--m1)) !important;
+  --colorNeutralForegroundOnBrand: var(--on-brand) !important;
+  --colorNeutralForegroundStaticInverted: var(--fg) !important;
+  --colorNeutralForegroundInverted: var(--on-inv) !important;
+  --colorNeutralForegroundInverted2: var(--on-inv) !important;
+  --colorNeutralForegroundInvertedHover: var(--on-inv) !important;
+  --colorNeutralForegroundInvertedPressed: var(--on-inv) !important;
+  --colorNeutralForegroundInvertedDisabled: color-mix(in srgb, var(--fg) 38%, transparent) !important;
+  --colorNeutralForegroundInvertedLink: var(--inv-brand) !important;
+  --colorNeutralForegroundInvertedLinkHover: var(--inv-brand) !important;
+  --colorNeutralForegroundInvertedLinkPressed: var(--inv-brand) !important;
+  --colorNeutralForegroundInvertedLinkSelected: var(--inv-brand) !important;
+  --colorSecondaryText: var(--fg2) !important;
+  --colorButtonIcon: var(--fg2) !important;
+
+  /* Lines */
+  --colorNeutralStroke1: var(--outline2) !important;
+  --colorNeutralStroke1Hover: var(--outline) !important;
+  --colorNeutralStroke1Pressed: var(--outline) !important;
+  --colorNeutralStroke1Selected: var(--outline) !important;
+  --colorNeutralStroke2: var(--m5) !important;
+  --colorNeutralStroke3: var(--m4) !important;
+  --colorNeutralStroke4: var(--m4) !important;
+  --colorNeutralStroke4Pressed: var(--m5) !important;
+  --colorNeutralStrokeSubtle: var(--m4) !important;
+  --colorNeutralStrokeAccessible: var(--outline) !important;
+  --colorNeutralStrokeAccessibleHover: var(--fg2) !important;
+  --colorNeutralStrokeAccessiblePressed: var(--fg2) !important;
+  --colorNeutralStrokeAccessibleSelected: var(--brand) !important;
+  --colorNeutralStrokeAlpha: color-mix(in srgb, var(--fg) 10%, transparent) !important;
+  --colorNeutralStrokeAlpha2: color-mix(in srgb, var(--fg) 20%, transparent) !important;
+  --colorNeutralStrokeDisabled: var(--m4) !important;
+  --colorNeutralStrokeOnBrand: var(--m1) !important;
+  --colorNeutralStrokeOnBrand2: var(--on-brand) !important;
+  --colorNeutralStrokeOnBrand2Hover: var(--on-brand) !important;
+  --colorNeutralStrokeOnBrand2Pressed: var(--on-brand) !important;
+  --colorStrokeNeutralHeavy: var(--outline) !important;
+  --colorStrokeFocus1: var(--m1) !important;
+  --colorStrokeFocus2: var(--fg) !important;
+
+  /* Brand */
+  --colorBrandBackground: var(--brand) !important;
+  --colorBrandBackgroundHover: color-mix(in srgb, var(--on-brand) 8%, var(--brand)) !important;
+  --colorBrandBackgroundPressed: color-mix(in srgb, var(--on-brand) 12%, var(--brand)) !important;
+  --colorBrandBackgroundSelected: color-mix(in srgb, var(--on-brand) 10%, var(--brand)) !important;
+  --colorBrandBackgroundStatic: var(--brand) !important;
+  --colorBrandBackground2: var(--brand2) !important;
+  --colorBrandBackground2Hover: color-mix(in srgb, var(--on-brand2) 8%, var(--brand2)) !important;
+  --colorBrandBackground2Pressed: color-mix(in srgb, var(--on-brand2) 12%, var(--brand2)) !important;
+  --colorBrandBackground3Static: var(--brand2) !important;
+  --colorBrandBackground4Static: var(--brand2) !important;
+  --colorBrandBackgroundInverted: var(--inv) !important;
+  --colorBrandBackgroundInvertedHover: color-mix(in srgb, var(--inv-brand) 8%, var(--inv)) !important;
+  --colorBrandBackgroundInvertedPressed: color-mix(in srgb, var(--inv-brand) 12%, var(--inv)) !important;
+  --colorBrandBackgroundInvertedSelected: color-mix(in srgb, var(--inv-brand) 10%, var(--inv)) !important;
+  --colorBrandForeground1: var(--brand) !important;
+  --colorBrandForeground2: var(--brand-dim) !important;
+  --colorBrandForeground2Hover: var(--brand) !important;
+  --colorBrandForeground2Pressed: var(--brand) !important;
+  --colorBrandForegroundLink: var(--brand) !important;
+  --colorBrandForegroundLinkHover: var(--brand-dim) !important;
+  --colorBrandForegroundLinkPressed: var(--brand-dim) !important;
+  --colorBrandForegroundLinkSelected: var(--brand) !important;
+  --colorBrandForegroundInverted: var(--inv-brand) !important;
+  --colorBrandForegroundInvertedHover: var(--inv-brand) !important;
+  --colorBrandForegroundInvertedPressed: var(--inv-brand) !important;
+  --colorBrandForegroundOnLight: var(--inv-brand) !important;
+  --colorBrandForegroundOnLightHover: var(--inv-brand) !important;
+  --colorBrandForegroundOnLightPressed: var(--inv-brand) !important;
+  --colorBrandForegroundOnLightSelected: var(--inv-brand) !important;
+  --colorBrandStroke1: var(--brand) !important;
+  --colorBrandStroke2: var(--brand2) !important;
+  --colorBrandStroke2Hover: var(--brand) !important;
+  --colorBrandStroke2Pressed: var(--brand) !important;
+  --colorBrandStroke2Contrast: var(--brand2) !important;
+  --colorCompoundBrandBackground: var(--brand) !important;
+  --colorCompoundBrandBackgroundHover: color-mix(in srgb, var(--on-brand) 8%, var(--brand)) !important;
+  --colorCompoundBrandBackgroundPressed: color-mix(in srgb, var(--on-brand) 12%, var(--brand)) !important;
+  --colorCompoundBrandForeground1: var(--brand) !important;
+  --colorCompoundBrandForeground1Hover: var(--brand-dim) !important;
+  --colorCompoundBrandForeground1Pressed: var(--brand-dim) !important;
+  --colorCompoundBrandStroke: var(--brand) !important;
+  --colorCompoundBrandStrokeHover: var(--brand-dim) !important;
+  --colorCompoundBrandStrokePressed: var(--brand-dim) !important;
+  --colorTeamsBrand1Hover: color-mix(in srgb, var(--on-brand) 8%, var(--brand)) !important;
+  --colorTeamsBrand1Pressed: color-mix(in srgb, var(--on-brand) 12%, var(--brand)) !important;
+  --colorTeamsBrand1Selected: color-mix(in srgb, var(--on-brand) 10%, var(--brand)) !important;
+  /* Teams' decorations in brand colours: the three flair colours, and
+     the nine of its "morse code" stripes, alternating. */
+  --colorBrandFlair1: var(--brand) !important;
+  --colorBrandFlair2: var(--secondary) !important;
+  --colorBrandFlair3: var(--tertiary) !important;
+  --colorBrandFlair1Transparent: color-mix(in srgb, var(--brand) 0%, transparent) !important;
+  --colorBrandFlair2Transparent: color-mix(in srgb, var(--secondary) 0%, transparent) !important;
+  --colorBrandFlair3Transparent: color-mix(in srgb, var(--tertiary) 0%, transparent) !important;
+  --colorBrandMorseCode1: var(--brand) !important;
+  --colorBrandMorseCode2: var(--secondary) !important;
+  --colorBrandMorseCode3: var(--tertiary) !important;
+  --colorBrandMorseCode4: var(--brand) !important;
+  --colorBrandMorseCode5: var(--secondary) !important;
+  --colorBrandMorseCode6: var(--tertiary) !important;
+  --colorBrandMorseCode7: var(--brand) !important;
+  --colorBrandMorseCode8: var(--secondary) !important;
+  --colorBrandMorseCode9: var(--tertiary) !important;
+
+  /* Outlook's older palette, in the calendar and meeting views (an
+     Outlook frame, which sets it inline on its <html>). In its dark mode
+     the names are the light mode's: "white" is the background, "black"
+     the text, "themeLighter" a faint brand tint. */
+  --white: var(--m3) !important;
+  --neutralLighterAlt: var(--m3) !important;
+  --neutralPrimarySurface: var(--m3) !important;
+  --composeNeutralBackground: var(--m3) !important;
+  --copilotChatBackground: var(--m3) !important;
+  --searchBoxBackground: var(--m3) !important;
+  --neutralLighter: var(--m2) !important;
+  --paneLighterBackground: var(--m2) !important;
+  --neutralLight: var(--m1) !important;
+  --neutralSecondarySurface: var(--m1) !important;
+  --neutralBackground2Pressed: var(--m1) !important;
+  --neutralBackground6: var(--m4) !important;
+  --cardStyleWhite: var(--m4) !important;
+  --neutralTertiarySurface: var(--m5) !important;
+  --neutralQuaternary: var(--m5) !important;
+  --neutralQuaternaryAlt: var(--m5) !important;
+  --customNeutralNonFocusBackground: var(--m5) !important;
+  --neutralTertiaryAlt: var(--outline2) !important;
+  --neutralSecondaryAlt: var(--outline2) !important;
+  --neutralTertiary: var(--outline2) !important;
+  --customNeutralStrokeTransparent2: var(--outline2) !important;
+  --neutralSecondary: var(--outline) !important;
+  --neutralForeground4: var(--outline) !important;
+  --calendarWorkHoursBorder: var(--outline) !important;
+  --customNeutralStrokeOnBackground1: var(--outline) !important;
+  --neutralPrimary: var(--fg2) !important;
+  --neutralPrimaryAlt: var(--fg2) !important;
+  --neutralDark: var(--fg) !important;
+  --black: var(--fg) !important;
+  --blackTranslucent10: color-mix(in srgb, var(--fg) 10%, transparent) !important;
+  --blackTranslucent20: color-mix(in srgb, var(--fg) 20%, transparent) !important;
+  --blackTranslucent40: color-mix(in srgb, var(--fg) 40%, transparent) !important;
+  --blackTranslucent50: color-mix(in srgb, var(--fg) 50%, transparent) !important;
+  --whiteTranslucent40: color-mix(in srgb, var(--m0) 40%, transparent) !important;
+  --whiteTranslucent50: color-mix(in srgb, var(--m0) 50%, transparent) !important;
+  --whiteTranslucent65: color-mix(in srgb, var(--m0) 65%, transparent) !important;
+  --whiteTranslucent70: color-mix(in srgb, var(--m0) 70%, transparent) !important;
+  --whiteTranslucent90: color-mix(in srgb, var(--m0) 90%, transparent) !important;
+  --themePrimary: var(--brand) !important;
+  --themeSecondary: var(--brand) !important;
+  --themeTertiary: color-mix(in srgb, var(--brand) 75%, var(--m1)) !important;
+  --themeDarkAlt: color-mix(in srgb, var(--brand) 85%, var(--fg)) !important;
+  --themeDark: color-mix(in srgb, var(--brand) 70%, var(--fg)) !important;
+  --themeDarker: color-mix(in srgb, var(--brand) 50%, var(--fg)) !important;
+  --themeLight: color-mix(in srgb, var(--brand) 25%, var(--m2)) !important;
+  --themeSecondarySurfaceSelected: color-mix(in srgb, var(--brand) 25%, var(--m2)) !important;
+  --themeLighter: color-mix(in srgb, var(--brand) 18%, var(--m2)) !important;
+  --themeLighterAlt: color-mix(in srgb, var(--brand) 12%, var(--m2)) !important;
+
+  /* And Teams' own oldest three, on the main page's <html>. */
+  --themeBackgroundColor: var(--m1) !important;
+  --themeTitleBarBackgroundColor: var(--m0) !important;
+  --themeColor: var(--fg) !important;
+}
+
+/* Colours Teams writes as plain values, without a variable. Your own
+   chat messages: */
+.fui-ChatMyMessage__body {
+  background-color: color-mix(in srgb, var(--brand) 12%, var(--m3)) !important;
+}
+/* Calendar events in the default calendar colour. Their bar on the left
+   is set inline: Teams' purple (#7F85F5) at 90 %, a darker one for
+   past events; the event pop-up's bar at the top in the purple itself.
+   Matched by that value, so categories and other calendars keep the
+   colours chosen for them. The event's fill, next to its bar, comes from
+   a generated class, so it is found through the bar. */
+[style*="background-color: rgba(127, 133, 245, 0.9)"],
+[style*="background-color: rgb(127, 133, 245)"] {
+  background-color: var(--brand) !important;
+  border-color: var(--brand) !important;
+}
+[style*="background-color: rgba(76, 80, 147, 0.9)"] {
+  background-color: var(--brand2) !important;
+  border-color: var(--brand2) !important;
+}
+[style*="background-color: rgba(127, 133, 245, 0.9)"] + [role="button"],
+[style*="background-color: rgba(76, 80, 147, 0.9)"] + [role="button"] {
+  background: color-mix(in srgb, var(--brand) 20%, var(--m2)) !important;
+}
+[style*="color: rgb(127, 133, 245)"] {
+  color: var(--brand) !important;
+}
+/* The Join button in the event pop-up, in the calendar's colour from a
+   generated class (css-<number>). */
+.ms-Callout-main .fui-SplitButton[class*="css-"],
+.ms-Callout-main .fui-SplitButton[class*="css-"] * {
+  background-color: var(--brand) !important;
+  color: var(--on-brand) !important;
+}
+
+/* Teams' older calendar and meeting views (event details, replies,
+   tracking, scheduling): fixed colours per theme (".darkV2 ..."), no
+   variables. Matched by the start of their class names; the ends are
+   hashes that change. Only the surfaces and the purple: their greys for
+   lines and text are close enough. The extra :root outweighs the ones
+   Teams marks !important. */
+:root .darkV2 :is(
+  [class*="create-update-event-renderer_eventContainer"],
+  [class*="create-update-event-renderer_eventContainer"] .ms-CommandBar,
+  [class*="title-bar-renderer_titleBar_"],
+  [class*="tracking-view-renderer_trackingViewFocusZone_"],
+  [class*="date-bar-renderer_wrapper_"],
+  [class*="sticky-column-renderer_cellWrapperWithBorder_"],
+  [class*="scheduling-assistant-wrapper_gridWrapper_"],
+  [class*="mousemove-handler_wrapper_"],
+  [class*="time-block-card_header_"],
+  [class*="scheduling-form-shimmer-renderer_wrapper_"],
+  [class*="scheduling-form-shimmer-renderer_titleBar_"]
+) {
+  background: var(--m2) !important;
+  border-color: var(--m1) !important;
+}
+:root .darkV2 :is(
+  [class*="create-update-event-renderer_eventTitle_"],
+  [class*="base-picker-renderer_scroll_"],
+  [class*="room-list-container_locationButton_"],
+  [class*="room-list-container_freeTextButton_"],
+  [class*="meeting-subject_categoryPillsWrapper_"],
+  [class*="meeting-subject_inputBoxWrapper_"],
+  [class*="date-bar-renderer_inRange_"]
+) {
+  background: var(--m3) !important;
+}
+:root .darkV2 :is(
+  [class*="rsvp-with-message_responseAccept_"],
+  [class*="rsvp-with-message_responseTentative_"],
+  [class*="rsvp-with-message_responseDecline_"],
+  [class*="meeting-subject_contextualMenuPill_"],
+  [class*="scheduling-form-shimmer-renderer_shimmerDetails_"]
+) {
+  background: var(--m1) !important;
+}
+:root .darkV2 :is(
+  [class*="title-bar-renderer_calendarIcon_"],
+  [class*="scheduling-form-shimmer-renderer_calendarIcon_"],
+  [class*="event-card_dot_"],
+  [class*="time-block-card_dot_"],
+  [class*="weekdays-selection-renderer_weekdaysSelectionWrapper_"] .ms-Button.is-checked,
+  [class*="rsvp-with-message_highlightTentative_"] [class*="rsvp-with-message_responseTentative_"],
+  [class*="rsvp-with-message_tentativeCenter_"]:hover [class*="rsvp-with-message_responseTentative_"]
+),
+:root .darkV2:is([class*="quick-callout_quickCallout_"]),
+:root .darkV2[class*="quick-callout_quickCallout_"] :is(.ms-Callout-main, .ms-Callout-beak) {
+  background: var(--brand) !important;
+  color: var(--on-brand) !important;
+}
+:root .darkV2 [class*="attendee-availability_statusBusy_"] :is(
+  [class*="attendee-availability_subjectWrapper_"],
+  [class*="attendee-availability_subjectWrapperInner_"]
+) {
+  background: color-mix(in srgb, var(--brand) 18%, var(--m2)) !important;
+}
+/* Their links and accents in Teams' light purple. */
+:root .darkV2 :is(
+  [class*="create-update-event-renderer_eventContainerWithFirstChild_"] .ms-CommandBar .ms-OverflowSet-item:first-child button:first-child,
+  [class*="create-update-event-renderer_panelCommandBarButton_"]:is(:hover, :active),
+  [class*="show-or-hide-meeting-info-renderer_showOrHideButton_"],
+  [class*="go-to-series-renderer_goToSeries_"],
+  [class*="calendar-meeting-suggested-time-renderer_suggestedTime_"],
+  [class*="calendar-people-picker-wrapper_actionButton_"],
+  [class*="recurrence-end-renderer_actionButton_"],
+  [class*="sticky-column-renderer_picker_"] .ms-Button,
+  [class*="share-link-dialog_meetingOptionsComponent_"] a,
+  [class*="event-card_statusTentative_"],
+  [class*="time-block-card_statusTentative_"],
+  [class*="time-block-card_info_"],
+  [class*="attendee-availability_eventBlock_"]
+) {
+  color: var(--brand) !important;
+}
+:root .darkV2 [class*="time-block-renderer_block_"] {
+  background-color: color-mix(in srgb, var(--brand) 15%, transparent) !important;
+  border-color: var(--brand) !important;
+}
+/* The Join button of a meeting. */
+[data-tid="calv2-sf-join"] {
+  background: var(--brand) !important;
+  border-color: var(--brand) !important;
+  color: var(--on-brand) !important;
+}
+[data-tid="calv2-sf-join"]:hover {
+  background: color-mix(in srgb, var(--on-brand) 8%, var(--brand)) !important;
+}
