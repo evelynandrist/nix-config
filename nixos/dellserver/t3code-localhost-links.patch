@@ -1,0 +1,34 @@
+diff --git a/apps/web/src/browser/useOpenInSystemBrowser.ts b/apps/web/src/browser/useOpenInSystemBrowser.ts
+index 24a2232..cc366e6 100644
+--- a/apps/web/src/browser/useOpenInSystemBrowser.ts
++++ b/apps/web/src/browser/useOpenInSystemBrowser.ts
+@@ -14,10 +14,7 @@ import {
+ } from "~/state/portForwards";
+ import { useEnvironmentScope } from "~/state/session";
+ 
+-import {
+-  resolveReachableExternalServerUrl,
+-  tunnelsEnvironmentLoopback,
+-} from "./browserTargetResolver";
++import { resolveExternalServerUrl, tunnelsEnvironmentLoopback } from "./browserTargetResolver";
+ 
+ /** The port of an http(s) URL on localhost, 127.0.0.1 or ::1; null for any other URL. */
+ export function loopbackWebPort(url: string): number | null {
+@@ -60,14 +57,9 @@ export function useOpenInSystemBrowser(
+         ),
+       );
+     if (!isElectron) {
+-      // No forward on the web: use the environment's own private address, or refuse.
+-      let reachable: string;
+-      try {
+-        reachable = resolveReachableExternalServerUrl(environmentId, url);
+-      } catch {
+-        throw unreachable();
+-      }
+-      await api.shell.openExternal(reachable);
++      // No forward on the web: use the environment's own private address, or else the URL as
++      // written, which reaches the environment when this machine forwards the port itself.
++      await api.shell.openExternal(resolveExternalServerUrl(environmentId, url));
+       return;
+     }
+     if (locality === "local" || !tunnelsEnvironmentLoopback(environment?.entry.target)) {
