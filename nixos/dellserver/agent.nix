@@ -72,6 +72,12 @@
 # workspace read). On Bitbucket merging is part of pull request write, so
 # this token can merge: only the agent's instructions keep it from doing so.
 #
+# For Jira T3 has a second Atlassian API token, with scopes (read:jira-work,
+# write:jira-work, read:jira-user), entered in the same place. T3 itself
+# sends Jira requests to the site, where only an unscoped token works, and
+# that one reaches everything Evelyn's account can, Confluence included.
+# The patch below sends them through Atlassian's gateway instead.
+#
 # T3 restarts with the nightly upgrade; a running turn waits for Resume.
 #
 # Two timers start threads by themselves, with `t3 thread start`: the weekly
@@ -130,8 +136,15 @@ let
   # is retried with the overall check state only. Delete this and the patch
   # file once t3code has the fix; an update the patch no longer applies to
   # fails the build.
+  # TEMP(flake-update): Jira with a scoped API token (see the header). The
+  # patch looks up the site's cloud id once and sends the API requests to
+  # api.atlassian.com/ex/jira/<cloud id>. Delete it once t3code does that
+  # itself.
   t3codeUnwrapped = t3codeNewest.unwrapped.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ ./t3code-unreadable-checks.patch ];
+    patches = (old.patches or [ ]) ++ [
+      ./t3code-unreadable-checks.patch
+      ./t3code-jira-scoped-token.patch
+    ];
   });
   t3codeBase = t3codeNewest.override {
     t3code-unwrapped = t3codeUnwrapped;

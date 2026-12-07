@@ -1,0 +1,88 @@
+diff --git a/packages/issue-tracker-jira/src/server/JiraApi.ts b/packages/issue-tracker-jira/src/server/JiraApi.ts
+index dea17c0..584ff1d 100644
+--- a/packages/issue-tracker-jira/src/server/JiraApi.ts
++++ b/packages/issue-tracker-jira/src/server/JiraApi.ts
+@@ -1,6 +1,7 @@
+ /**
+- * Jira Cloud's REST API (v3), signed with the account email and API token saved in Settings and
+- * sent to the site saved beside them. Jira writes its refusals for people, so they pass through.
++ * Jira Cloud's REST API (v3), signed with the account email and API token saved in Settings.
++ * Requests go through Atlassian's gateway for the site saved beside them, because a token with
++ * scopes is accepted only there. Jira writes its refusals for people, so they pass through.
+  */
+ import * as Cause from "effect/Cause";
+ import * as Clock from "effect/Clock";
+@@ -113,6 +114,10 @@ const ErrorBody = Schema.fromJsonString(
+ );
+ const decodeErrorBody = Schema.decodeUnknownOption(ErrorBody);
+ 
++const GATEWAY = "https://api.atlassian.com/ex/jira";
++/** A site answers this without sign-in. */
++const TenantInfo = Schema.Struct({ cloudId: Schema.String });
++
+ interface JiraSite {
+   readonly origin: string;
+   readonly email: string;
+@@ -278,7 +283,14 @@ export const make = Effect.gen(function* () {
+       });
+     }
+     if (response.status === 401) {
+-      return yield* fail(operation, "unauthenticated", "Jira rejected the email or API token.");
++      // A token without a scope the request needs is refused with 401 too, and Jira names it.
++      return yield* fail(
++        operation,
++        "unauthenticated",
++        said === undefined
++          ? "Jira rejected the email or API token."
++          : `Jira rejected the email or API token: ${said}`,
++      );
+     }
+     if (response.status === 404) {
+       return yield* fail(operation, "not-found", said ?? "Jira has nothing at that address.");
+@@ -293,6 +305,36 @@ export const make = Effect.gen(function* () {
+     );
+   });
+ 
++  /** Cloud ids by site origin. A site keeps its id, so one lookup per site and process. */
++  const cloudIds = new Map<string, string>();
++
++  const apiBase = Effect.fn("JiraApi.apiBase")(function* (
++    operation: string,
++    origin: string,
++  ): Effect.fn.Return<string, IssueTrackerError> {
++    const known = cloudIds.get(origin);
++    if (known !== undefined) return `${GATEWAY}/${encodeURIComponent(known)}`;
++    const unreachable = (cause: unknown) =>
++      fail(operation, "failed", "Jira could not be reached.", { cause });
++    const notCloud = () =>
++      fail(operation, "unauthenticated", `${origin} gave no Jira Cloud id at /_edge/tenant_info.`);
++    const tenantInfo = HttpClientRequest.get(`${origin}/_edge/tenant_info`).pipe(
++      HttpClientRequest.acceptJson,
++    );
++    const info = yield* Effect.gen(function* () {
++      const response = yield* httpClient.execute(tenantInfo).pipe(Effect.mapError(unreachable));
++      if (response.status !== 200) return yield* notCloud();
++      return yield* HttpClientResponse.schemaBodyJson(TenantInfo)(response).pipe(
++        Effect.mapError(notCloud),
++      );
++    }).pipe(
++      Effect.timeout(REQUEST_TIMEOUT),
++      Effect.mapError((error) => (Cause.isTimeoutError(error) ? unreachable(error) : error)),
++    );
++    cloudIds.set(origin, info.cloudId);
++    return `${GATEWAY}/${encodeURIComponent(info.cloudId)}`;
++  });
++
+   const send = Effect.fn("JiraApi.send")(function* <S extends Schema.Top>(
+     operation: string,
+     schema: S,
+@@ -309,7 +351,8 @@ export const make = Effect.gen(function* () {
+       request.credential === undefined
+         ? yield* storedSite(operation)
+         : yield* toSite(operation, request.credential);
+-    const base = HttpClientRequest.make(request.method)(`${site.origin}${request.path}`, {
++    const apiOrigin = yield* apiBase(operation, site.origin);
++    const base = HttpClientRequest.make(request.method)(`${apiOrigin}${request.path}`, {
+       urlParams: Object.entries(request.query ?? {}).flatMap(([key, value]) =>
+         value === undefined ? [] : [[key, String(value)] as const],
+       ),
