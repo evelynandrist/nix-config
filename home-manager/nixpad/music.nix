@@ -79,6 +79,9 @@ in {
     window_rule = [
       { match.class = "^${class}$"; workspace = "special:music"; }
     ];
+    workspace_rule = [
+      { workspace = "special:music"; animation = "slidevert top"; }
+    ];
     bind = [
       { _args = [ "XF86AudioPlay" (exec "${playerctl} play-pause") ]; }
       { _args = [ "XF86AudioPause" (exec "${playerctl} pause") ]; }

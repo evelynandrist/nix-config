@@ -31,7 +31,12 @@ in {
     { mods = [ "mod" ]; key = "C"; raw.hyprland = "hl.dsp.exec_cmd(${lib.generators.toLua { } "special-teams"})"; }
   ];
 
-  wayland.windowManager.hyprland.settings.window_rule = [
-    { match.class = "^${class}$"; workspace = "special:teams"; }
-  ];
+  wayland.windowManager.hyprland.settings = {
+    window_rule = [
+      { match.class = "^${class}$"; workspace = "special:teams"; }
+    ];
+    workspace_rule = [
+      { workspace = "special:teams"; animation = "slidevert top"; }
+    ];
+  };
 }
