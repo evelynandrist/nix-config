@@ -1,5 +1,9 @@
 # The T3 window: T3 on dellserver (nixos/dellserver/agent.nix) in a Zen
-# profile of its own, alone on workspace 1. `t3` has no
+# profile of its own, alone on workspace 1. Workspace 1 moves to the
+# monitor above the laptop (DP-1 or the work monitor, see hyprland.nix)
+# whenever one is connected, also at login, and Hyprland hands it back to
+# the laptop when it is unplugged. A workspace rule can name only one
+# monitor, hence the hook. `t3` has no
 # client-only mode, so the client is this browser window; nixpad runs no
 # T3 server. The profile is paired with dellserver once, by hand.
 #
@@ -64,8 +68,15 @@ in {
 
   wayland.windowManager.hyprland = {
     extraConfig = ''
+      local function t3_to_external(mon)
+        if mon.name ~= "DP-1" and not mon.description:find("HP E242", 1, true) then return end
+        if not hl.get_workspace("1") then return end
+        hl.dispatch(hl.dsp.workspace.move({ workspace = "1", monitor = mon.name }))
+      end
+      hl.on("monitor.added", t3_to_external)
       hl.on("hyprland.start", function()
         hl.exec_cmd(${lib.generators.toLua { } start})
+        for _, mon in ipairs(hl.get_monitors()) do t3_to_external(mon) end
       end)
     '';
     settings = {
