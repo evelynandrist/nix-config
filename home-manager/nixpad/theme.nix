@@ -367,6 +367,11 @@ in {
     cursorTheme = { name = cursorTheme; size = cursorSize; };
   };
 
+  # Dark is also the preference apps ask the portal for. Without it they
+  # see "no preference" and take light: Teams (which follows it, see
+  # teams.nix) and Electron apps, libadwaita apps, websites in Zen.
+  dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
+
   # For Hyprland (which uses XCursor themes, see hyprland.nix) and X apps.
   wayland.windowManager.hyprland.settings.env = [
     { _args = [ "XCURSOR_THEME" cursorTheme ]; }
