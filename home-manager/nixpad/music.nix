@@ -52,6 +52,22 @@ in {
 
   programs.spotify-player = {
     enable = true;
+    # Without a client ID of its own, spotify-player logs in to the Web API
+    # as ncspot with the redirect .../login, which Spotify rejects ("redirect_uri:
+    # Not matching configuration"): ncspot's app now allows only
+    # .../ncspot_login. The fallback client already uses that one, the
+    # default path not yet (0.25.2, upstream issue #1107). login_redirect_uri
+    # cannot simply be changed: the playback login uses it too, as Spotify's
+    # own client, which wants /login. Drop this once nixpkgs has the fix.
+    package = pkgs.spotify-player.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace spotify_player/src/client/mod.rs --replace-fail \
+          'build_oauth(configs.app_config.login_redirect_uri.clone()),
+                    config,' \
+          'build_oauth(auth::NCSPOT_REDIRECT_URI.to_string()),
+                    config,'
+      '';
+    });
     settings.enable_notify = false;
   };
 
