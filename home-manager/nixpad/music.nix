@@ -1,23 +1,28 @@
-# Spotify: spotify-player in a kitty on the special workspace "music". In
+# Spotify: the official app on the special workspace "music". In
 # the bar, left after the workspaces (the right half has no room): the
 # title, short so that ten workspaces still fit, the artist in its tooltip,
 # and just the Spotify icon while nothing plays. Clicking it (or mod+M)
 # starts the player or shows and hides it, right-click is play/pause,
 # scrolling skips tracks. The media keys work for any player.
 #
-# spotify-player and not the official client: it fits in a terminal next
-# to the other TUIs and takes kitty's colours, so it follows the
-# wallpaper. It needs Spotify Premium; the first start opens the browser
-# to log in (twice: once for playback, once for the Web API). Its own
-# notification per track is off: the bar shows the track.
+# The official app and not spotify-player, which fitted in a kitty and
+# took the wallpaper's colours: spotify-player plays through librespot,
+# and Spotify now refuses librespot the keys to decrypt the audio for
+# most accounts, so it played silence (librespot issue #1649, no fix
+# known). The app's own notification per track can be turned off in its
+# settings: the bar shows the track.
 { config, lib, pkgs, ... }:
 let
-  player = "spotify_player"; # its MPRIS name, for playerctl
-  class = "spotify-player";
+  player = "spotify"; # its MPRIS name, for playerctl
+  class = "spotify";
   music = import ./special-app.nix { inherit config lib pkgs; } {
     workspace = "music";
     inherit class;
-    command = "kitty --class ${class} spotify_player";
+    # Native Wayland: under XWayland it is "Spotify", sets its class only
+    # after the window appears, and so misses the window rule. nixpkgs'
+    # wrapper would do this for NIXOS_OZONE_WL, which Hyprland's
+    # environment does not have.
+    command = "spotify --enable-features=UseOzonePlatform --ozone-platform=wayland";
   };
   execStr = cmd: "hl.dsp.exec_cmd(${lib.generators.toLua { } cmd})";
   exec = cmd: lib.generators.mkLuaInline (execStr cmd);
@@ -48,28 +53,7 @@ let
     '';
   };
 in {
-  home.packages = [ music music-status ];
-
-  programs.spotify-player = {
-    enable = true;
-    # Without a client ID of its own, spotify-player logs in to the Web API
-    # as ncspot with the redirect .../login, which Spotify rejects ("redirect_uri:
-    # Not matching configuration"): ncspot's app now allows only
-    # .../ncspot_login. The fallback client already uses that one, the
-    # default path not yet (0.25.2, upstream issue #1107). login_redirect_uri
-    # cannot simply be changed: the playback login uses it too, as Spotify's
-    # own client, which wants /login. Drop this once nixpkgs has the fix.
-    package = pkgs.spotify-player.overrideAttrs (old: {
-      postPatch = (old.postPatch or "") + ''
-        substituteInPlace spotify_player/src/client/mod.rs --replace-fail \
-          'build_oauth(configs.app_config.login_redirect_uri.clone()),
-                    config,' \
-          'build_oauth(auth::NCSPOT_REDIRECT_URI.to_string()),
-                    config,'
-      '';
-    });
-    settings.enable_notify = false;
-  };
+  home.packages = [ pkgs.spotify music music-status ];
 
   keymap.binds = [
     { mods = [ "mod" ]; key = "M"; raw.hyprland = execStr "special-music"; }
