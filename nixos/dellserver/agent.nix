@@ -3,7 +3,7 @@
 # Reached as https://t3.internal.qwt.ch through nginx on packardserver (LAN
 # and VPN only). Nothing else may connect: the port is open for
 # packardserver alone. Every browser and phone pairs once, sessions last 30
-# days (t3code 0.1.12).
+# days (t3code 0.1.14).
 #
 # State, all in /home/agent (own btrfs subvolume: kept across reboots, not
 # in the backup except where noted):
@@ -112,9 +112,9 @@ let
   uid = 1002;
   home = "/home/agent";
   userdata = "${home}/.t3/userdata";
-  # TEMP(flake-update): t3code 0.1.12 from NixOS/nixpkgs#589125 while
+  # TEMP(flake-update): t3code 0.1.14 from NixOS/nixpkgs#589125 while
   # nixpkgs is behind it. The newer of the two wins, so nixpkgs takes over
-  # by itself once a flake update brings 0.1.12 or later. From then on
+  # by itself once a flake update brings 0.1.14 or later. From then on
   # this and the input nixpkgs-t3code in flake.nix are unused: delete both.
   t3codePinned = (import inputs.nixpkgs-t3code {
     system = pkgs.stdenv.hostPlatform.system;
@@ -146,7 +146,7 @@ let
   # upstream bakes into its releases; without it `t3 connect` does not exist
   # and nothing is pushed to the phone. The values are public by design
   # (Clerk publishable key, OAuth client id), copied from the official
-  # linux-x64 release (checked for v0.1.12). Check them again when t3code
+  # linux-x64 release (checked for v0.1.14). Check them again when t3code
   # is updated.
   t3code = pkgs.symlinkJoin {
     name = "t3code-connect-${t3codeBase.version}";
