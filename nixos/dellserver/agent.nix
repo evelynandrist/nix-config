@@ -144,11 +144,16 @@ let
   # leave out a label. With this patch a search that starts with `jql:` is
   # added to the query as JQL, e.g.
   #   jql: status = "Test" AND (labels IS EMPTY OR labels NOT IN ("X"))
+  # TEMP(flake-update): since 0.1.14 the web app refuses a localhost link
+  # from a remote environment ("port forwarding isn't available"), although
+  # nixpad forwards 4300-4319 itself (home-manager/nixpad/t3-tunnel.nix).
+  # With this patch it opens the link as written, as 0.1.12 did.
   t3codeUnwrapped = t3codeNewest.unwrapped.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
       ./t3code-unreadable-checks.patch
       ./t3code-jira-scoped-token.patch
       ./t3code-jira-jql-search.patch
+      ./t3code-localhost-links.patch
     ];
   });
   t3codeBase = t3codeNewest.override {
