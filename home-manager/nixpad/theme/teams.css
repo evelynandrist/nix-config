@@ -290,6 +290,11 @@
   --themeSecondarySurfaceSelected: color-mix(in srgb, var(--brand) 25%, var(--m2)) !important;
   --themeLighter: color-mix(in srgb, var(--brand) 18%, var(--m2)) !important;
   --themeLighterAlt: color-mix(in srgb, var(--brand) 12%, var(--m2)) !important;
+
+  /* And Teams' own oldest three, on the main page's <html>. */
+  --themeBackgroundColor: var(--m1) !important;
+  --themeTitleBarBackgroundColor: var(--m0) !important;
+  --themeColor: var(--fg) !important;
 }
 
 /* Colours Teams writes as plain values, without a variable. Your own
@@ -297,11 +302,14 @@
 .fui-ChatMyMessage__body {
   background-color: color-mix(in srgb, var(--brand) 12%, var(--m3)) !important;
 }
-/* Calendar events in the default calendar colour, which the calendar
-   sets inline: Teams' purple (#7F85F5) at 90 %, and a darker one for
-   past events. Matched by that value, so categories and other
-   calendars keep the colours chosen for them. */
-[style*="background-color: rgba(127, 133, 245, 0.9)"] {
+/* Calendar events in the default calendar colour. Their bar on the left
+   is set inline: Teams' purple (#7F85F5) at 90 %, a darker one for
+   past events; the event pop-up's bar at the top in the purple itself.
+   Matched by that value, so categories and other calendars keep the
+   colours chosen for them. The event's fill, next to its bar, comes from
+   a generated class, so it is found through the bar. */
+[style*="background-color: rgba(127, 133, 245, 0.9)"],
+[style*="background-color: rgb(127, 133, 245)"] {
   background-color: var(--brand) !important;
   border-color: var(--brand) !important;
 }
@@ -309,8 +317,19 @@
   background-color: var(--brand2) !important;
   border-color: var(--brand2) !important;
 }
+[style*="background-color: rgba(127, 133, 245, 0.9)"] + [role="button"],
+[style*="background-color: rgba(76, 80, 147, 0.9)"] + [role="button"] {
+  background: color-mix(in srgb, var(--brand) 20%, var(--m2)) !important;
+}
 [style*="color: rgb(127, 133, 245)"] {
   color: var(--brand) !important;
+}
+/* The Join button in the event pop-up, in the calendar's colour from a
+   generated class (css-<number>). */
+.ms-Callout-main .fui-SplitButton[class*="css-"],
+.ms-Callout-main .fui-SplitButton[class*="css-"] * {
+  background-color: var(--brand) !important;
+  color: var(--on-brand) !important;
 }
 
 /* Teams' older calendar and meeting views (event details, replies,
