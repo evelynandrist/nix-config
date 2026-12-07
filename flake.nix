@@ -10,10 +10,10 @@
     # Also see the 'master-packages' overlay at 'overlays/default.nix'.
     # qemu antidetection patch only works for 8.2.X, which is included here
     nixpkgs-24-05.url = "github:nixos/nixpkgs/nixos-24.05";
-    # TEMP(flake-update): t3code 0.1.12 from NixOS/nixpkgs#589125, until
-    # nixpkgs has 0.1.12 or later. Then delete this input and its use in
+    # TEMP(flake-update): t3code 0.1.14 from NixOS/nixpkgs#589125, until
+    # nixpkgs has 0.1.14 or later. Then delete this input and its use in
     # nixos/dellserver/agent.nix (t3codePinned, t3codeNewest).
-    nixpkgs-t3code.url = "github:nixos/nixpkgs/6119be72b7a9ab3ac31a2c752cc3670978d66508";
+    nixpkgs-t3code.url = "github:nixos/nixpkgs/42f4ded801ecccc9875e776d4c8acdd92b6b73df";
 
     # Home manager
     home-manager.url = "github:nix-community/home-manager";
