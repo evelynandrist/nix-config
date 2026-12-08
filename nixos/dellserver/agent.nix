@@ -173,8 +173,8 @@ let
   # sends the stream and input requests for a real device to it. The helper
   # runs the two programs home-manager/nixbook/ios.nix installs and names
   # in T3CODE_IOS_DEVICE_CAPTURE and T3CODE_IOS_DEVICE_INPUT; without them
-  # it is not started. The picture is turned upright for a portrait
-  # interface only, and there is no keyboard or hardware button. Delete it
+  # it is not started. Rotate in the panel turns the device with devicectl.
+  # There is no keyboard or hardware button. Delete it
   # together with the patch above.
   t3codeUnwrapped = t3codeNewest.unwrapped.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
