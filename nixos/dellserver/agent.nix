@@ -148,12 +148,21 @@ let
   # from a remote environment ("port forwarding isn't available"), although
   # nixpad forwards 4300-4319 itself (home-manager/nixpad/t3-tunnel.nix).
   # With this patch it opens the link as written, as 0.1.12 did.
+  # TEMP(flake-update): a project whose folder is not a repository but
+  # holds several lets no agent open a pull request ("cannot tell which
+  # one"), and the tools that read one want a host such a project has not.
+  # With this patch pull_request_create takes `repository`, the folder's
+  # name, and pull_request_read, _update, _respond, _review, _merge,
+  # ci_logs and ci_rerun take `url`. pingdotgg/t3code#49929 picks the
+  # repository by `head` instead, which fails when several have a branch of
+  # that name: once it is merged, keep only what is still needed here.
   t3codeUnwrapped = t3codeNewest.unwrapped.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
       ./t3code-unreadable-checks.patch
       ./t3code-jira-scoped-token.patch
       ./t3code-jira-jql-search.patch
       ./t3code-localhost-links.patch
+      ./t3code-pr-multi-repo.patch
     ];
   });
   t3codeBase = t3codeNewest.override {
