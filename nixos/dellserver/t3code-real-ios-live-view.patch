@@ -345,3 +345,25 @@ index 08e76fcf..4efd622c 100644
            />
          </div>
        )}
+diff --git a/packages/client-runtime/src/device/phoneScene.ts b/packages/client-runtime/src/device/phoneScene.ts
+index 6bf74cf0..c0485aa2 100644
+--- a/packages/client-runtime/src/device/phoneScene.ts
++++ b/packages/client-runtime/src/device/phoneScene.ts
+@@ -247,13 +247,15 @@ export function updateDisplayUv(
+     );
+   }
+   const uv = geometry.getAttribute("uv");
++  // A real iPad sends a landscape buffer for an upright interface, turned like landscape_right.
++  const clockwise = layout.rotation > 0 || !layout.landscape;
+   for (let i = 0; i < position.count; i++) {
+     const u = (position.getX(i) + width / 2) / width;
+     const v = (position.getY(i) + height / 2) / height;
+     uv.setXY(
+       i,
+-      layout.rawLandscape ? (layout.rotation > 0 ? 1 - v : v) : u,
+-      layout.rawLandscape ? (layout.rotation > 0 ? u : 1 - u) : v,
++      layout.rawLandscape ? (clockwise ? 1 - v : v) : u,
++      layout.rawLandscape ? (clockwise ? u : 1 - u) : v,
+     );
+   }
+   uv.needsUpdate = true;
