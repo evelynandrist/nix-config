@@ -4,8 +4,10 @@ let
     "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIOmZZyhqDHkirDFXCoT9sw008Mj0GwlD9qv9M51MONQKAAAAC3NzaDp5dWJpa2V5 yubikey-main"
     # The agent on dellserver (nixos/dellserver/agent.nix), for iOS builds.
     # It logs in as Evelyn; by rule it writes only under ~/t3 (its `mac`
-    # tool), Evelyn's own repo folders are never written to.
-    "restrict ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID4Bn41L9SvJwW6xRdnysYEwDuhd9gG/5YD1WOGyuAvU agent@dellserver"
+    # tool), Evelyn's own repo folders are never written to. T3 reaches its
+    # device hub and agent-device on this Mac through ssh forwards to
+    # loopback ports it picks itself, hence the forwarding to 127.0.0.1.
+    ''restrict,port-forwarding,permitopen="127.0.0.1:*" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID4Bn41L9SvJwW6xRdnysYEwDuhd9gG/5YD1WOGyuAvU agent@dellserver''
   ];
 
   keysFile = pkgs.writeText "authorized_keys"

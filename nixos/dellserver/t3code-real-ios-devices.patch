@@ -1,0 +1,204 @@
+diff --git a/apps/server/src/device/DeviceHubOperations.ts b/apps/server/src/device/DeviceHubOperations.ts
+index 8628005..82c76b3 100644
+--- a/apps/server/src/device/DeviceHubOperations.ts
++++ b/apps/server/src/device/DeviceHubOperations.ts
+@@ -46,6 +46,40 @@ const runsOnXcode26Runtime = (version: string) => Number(/^iOS (\d+)/.exec(versi
+ const DEFAULT_DISPLAY_SCREENSHOT = `f=$(mktemp -t t3-screenshot) || exit 1
+ trap 'rm -f "$f"' 0
+ xcrun simctl io "$1" screenshot --type=png "$f" >/dev/null && base64 -i "$f"`;
++// The hub lists simulators only; real devices come from devicectl. A simulator's id is a UUID, a
++// real device's its hardware UDID, which serve-sim and simctl do not know.
++const DEVICECTL_LIST = `f=$(mktemp -t t3-devicectl) || exit 1
++trap 'rm -f "$f"' 0
++xcrun devicectl list devices --quiet --json-output "$f" >/dev/null && cat "$f"`;
++const SIMULATOR_UDID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
++const isRealIosDevice = (device: { readonly id: string; readonly platform: DevicePlatform }) =>
++  device.platform === "ios" && !SIMULATOR_UDID.test(device.id);
++const optionalText = Schema.optional(Schema.NullOr(Schema.String));
++const decodeDevicectlList = Schema.decodeUnknownOption(
++  Schema.fromJsonString(
++    Schema.Struct({
++      result: Schema.Struct({
++        devices: Schema.Array(
++          Schema.Struct({
++            hardwareProperties: Schema.optional(
++              Schema.Struct({
++                udid: optionalText,
++                platform: optionalText,
++                reality: optionalText,
++                marketingName: optionalText,
++                deviceType: optionalText,
++              }),
++            ),
++            deviceProperties: Schema.optional(Schema.Struct({ osVersionNumber: optionalText })),
++            connectionProperties: Schema.optional(
++              Schema.Struct({ pairingState: optionalText, transportType: optionalText }),
++            ),
++          }),
++        ),
++      }),
++    }),
++  ),
++);
+ 
+ const HubDevice = Schema.Struct({
+   id: Schema.String,
+@@ -200,6 +234,42 @@ export const makeDeviceHubOperations = (options: {
+     );
+   });
+ 
++  // Paired iPhones and iPads the host reaches now, by cable or network. devicectl also lists
++  // the ones that are away, without a transport.
++  const listRealIosDevices = Effect.gen(function* () {
++    if (!(yield* options.platformAvailable("ios"))) return [];
++    const listed = yield* run("sh", ["-c", DEVICECTL_LIST], { timeoutMs: 20_000 });
++    const decoded = listed.code === 0 ? decodeDevicectlList(listed.stdout) : Option.none();
++    if (Option.isNone(decoded)) {
++      yield* Effect.logWarning("Could not list real iOS devices", { hostId, code: listed.code });
++      return [];
++    }
++    return decoded.value.result.devices.flatMap((device): Array<HostDevice> => {
++      const hardware = device.hardwareProperties;
++      const connection = device.connectionProperties;
++      if (
++        !hardware?.udid ||
++        hardware.platform !== "iOS" ||
++        hardware.reality !== "physical" ||
++        connection?.pairingState !== "paired" ||
++        !connection.transportType
++      )
++        return [];
++      const os = hardware.deviceType === "iPad" ? "iPadOS" : "iOS";
++      const version = device.deviceProperties?.osVersionNumber;
++      return [
++        {
++          id: hardware.udid,
++          name: hardware.marketingName || hardware.deviceType || "iOS device",
++          platform: "ios",
++          version: version ? `${os} ${version}` : os,
++          booted: true,
++          physical: true,
++        },
++      ];
++    });
++  });
++
+   const list: DeviceOperations["list"] = Effect.gen(function* () {
+     const listed = yield* fetchJson(
+       HttpClientRequest.get(`${origin}/api/devices`),
+@@ -221,6 +291,7 @@ export const makeDeviceHubOperations = (options: {
+     }
+     const hubList = listed.value;
+     const devices: Array<HostDevice> = [...hubList.simulators, ...hubList.emulators];
++    devices.push(...(yield* listRealIosDevices));
+     const androidAvailable = yield* options.platformAvailable("android");
+     const avdsAvailable =
+       androidAvailable && (yield* options.avdsAvailable ?? Effect.succeed(true));
+@@ -523,12 +594,14 @@ export const makeDeviceHubOperations = (options: {
+   });
+ 
+   const attach: DeviceOperations["attach"] = (device) =>
+-    device.platform === "ios"
++    device.platform === "ios" && !isRealIosDevice(device)
+       ? attachIosStream(device.id, "open").pipe(Effect.asVoid)
+       : Effect.void;
+ 
+   const shutdown: DeviceOperations["shutdown"] = Effect.fn("DeviceHubOperations.shutdown")(
+     function* (device) {
++      // A real device is never powered off from here.
++      if (isRealIosDevice(device)) return;
+       const postShutdown = (path: string, body: Record<string, string>, timeout?: Duration.Input) =>
+         postJson(path, body, "shutdown").pipe(
+           Effect.flatMap((request) => hubJson(request, HubActionResult, "shutdown", timeout)),
+diff --git a/apps/server/src/mcp/toolkits/device/handlers.ts b/apps/server/src/mcp/toolkits/device/handlers.ts
+index be55af0..3f41b8b 100644
+--- a/apps/server/src/mcp/toolkits/device/handlers.ts
++++ b/apps/server/src/mcp/toolkits/device/handlers.ts
+@@ -56,9 +56,11 @@ function agentDeviceQuickStart(
+           .join(" ")
+       : host?.kind === "eas"
+         ? "This is an Expo Simulators session in the cloud. It bills the Expo account per minute until it stops, so call device_close with shutdown: true when you are done. It starts with no apps installed: install-from-source <url> installs a build from a URL (iOS needs a .tar.gz containing a .app), and install uploads one from this machine."
+-        : device.platform === "ios"
+-          ? "First use builds an XCTest runner and can take a couple of minutes; later commands are fast."
+-          : "The Android snapshot helper installs itself on first use.";
++        : device.physical && device.platform === "ios"
++          ? `This is a real ${device.name}, not a simulator, and someone uses it every day: leave it as you found it. The Device panel shows no live view of it and device_screenshot cannot capture it, so take screenshots with ${run("screenshot <path>")} and read the file. device_close never powers it off. First use builds and installs an XCTest runner on it, which needs code signing on the device host; later commands are fast.`
++          : device.platform === "ios"
++            ? "First use builds an XCTest runner and can take a couple of minutes; later commands are fast."
++            : "The Android snapshot helper installs itself on first use.";
+   return [
+     `The user is watching ${device.name} (${device.version}) in the Device panel.`,
+     target === ""
+@@ -414,6 +416,15 @@ const handlers = {
+               : `Device ${input.deviceId} is not open in this thread. Call device_open first.`,
+         });
+       }
++      const listed = (yield* devices.state).devices.find(
++        (device) => device.hostId === target.hostId && device.id === target.deviceId,
++      );
++      if (listed?.physical && listed.platform === "ios") {
++        return yield* new DeviceToolUnavailableError({
++          reason:
++            "device_screenshot cannot capture a real iOS device. Run the agent-device command from device_open with screenshot <path>, then read the file.",
++        });
++      }
+       const shot = yield* devices.screenshot(target);
+       return {
+         device: shot.device,
+diff --git a/apps/web/src/components/device/DeviceWorkspace.tsx b/apps/web/src/components/device/DeviceWorkspace.tsx
+index 6905085..277416d 100644
+--- a/apps/web/src/components/device/DeviceWorkspace.tsx
++++ b/apps/web/src/components/device/DeviceWorkspace.tsx
+@@ -2,14 +2,16 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+ import { m } from "~/i18n/messages";
+ import * as Schema from "effect/Schema";
+ import type { DeviceHostSummary, DeviceSummary, EnvironmentId } from "@t3tools/contracts";
+-import { useGT } from "gt-react";
++import { T, useGT } from "gt-react";
+ import { useRef, useState } from "react";
+ import {
+   captureDeviceScreenshot,
+   DeviceScreenshotError,
+ } from "@t3tools/client-runtime/device/screenshot";
++import { Button } from "~/components/ui/button";
+ import { refreshDeviceHubAccess, useDeviceHubAccess } from "~/state/device";
+ import { DeviceControlsRail } from "./DeviceControlsRail";
++import { DeviceLoadingView } from "./DeviceLoadingView";
+ import { DeviceStreamView } from "./DeviceStreamView";
+ import { DeviceToolsPanel } from "./DeviceToolsPanel";
+ import { useDeviceControls } from "./useDeviceControls";
+@@ -39,10 +41,12 @@ export function DeviceWorkspace(props: {
+   const access = useDeviceHubAccess(props.environmentId, props.device.hostId);
+   // Settings and tools run commands on the device's own machine, which Expo and Simlock do not expose.
+   const runsHostCommands = props.hostKind === "local" || props.hostKind === "ssh";
++  // serve-sim streams simulators only, and the settings and tools are simctl's.
++  const realIos = props.device.physical && props.device.platform === "ios";
+   const controls = useDeviceControls({
+     ...props,
+     access,
+-    visible: props.visible && runsHostCommands,
++    visible: props.visible && runsHostCommands && !realIos,
+   });
+   const saveScreenshot = () => {
+     if (!access || capturing.current || !props.visible) return;
+@@ -77,6 +81,20 @@ export function DeviceWorkspace(props: {
+         setScreenshotPending(false);
+       });
+   };
++  if (realIos)
++    return (
++      <DeviceLoadingView
++        name={props.device.name}
++        description={`${props.hostLabel} · ${props.device.version}`}
++        stage="stream"
++        message={gt`No live view of a real device. The agent drives it with agent-device.`}
++        error
++      >
++        <Button size="sm" variant="outline" onClick={props.onClose}>
++          <T>Close</T>
++        </Button>
++      </DeviceLoadingView>
++    );
+   return (
+     <>
+       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">

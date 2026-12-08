@@ -156,6 +156,12 @@ let
   # ci_logs and ci_rerun take `url`. pingdotgg/t3code#49929 picks the
   # repository by `head` instead, which fails when several have a branch of
   # that name: once it is merged, keep only what is still needed here.
+  # TEMP(flake-update): T3's device hub lists simulators only. With this
+  # patch an ssh or local device host also lists the iPhones and iPads it
+  # has paired and reaches now (devicectl), so an agent can open one and
+  # drive it with agent-device. The panel shows no live view of one (a
+  # placeholder instead), device_screenshot refuses it, and closing never
+  # powers it off. Delete it once t3code lists real iOS devices itself.
   t3codeUnwrapped = t3codeNewest.unwrapped.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
       ./t3code-unreadable-checks.patch
@@ -163,6 +169,7 @@ let
       ./t3code-jira-jql-search.patch
       ./t3code-localhost-links.patch
       ./t3code-pr-multi-repo.patch
+      ./t3code-real-ios-devices.patch
     ];
   });
   t3codeBase = t3codeNewest.override {
