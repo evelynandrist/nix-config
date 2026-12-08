@@ -88,6 +88,12 @@ let
   };
 in
 {
+  # T3 on dellserver drives the iPads here through agent-device, which signs
+  # its XCTest runner for a real device with this team. sessionVariables
+  # reach the non-login ssh shell T3 starts it from. The id is public: it is
+  # in the signature of every app the team ships.
+  home.sessionVariables.AGENT_DEVICE_IOS_TEAM_ID = "8JRVL3S6KF";
+
   home.packages = with pkgs; [
     ios-keychain
 
