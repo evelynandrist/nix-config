@@ -112,7 +112,13 @@
         # gcode uploads
         extraConfig = "client_max_body_size 0;";
       };
-    };
+    }
+    # Dev servers the agent runs on dellserver (websockets: hot reload).
+    // lib.mapAttrs' (name: port:
+      lib.nameValuePair "${name}.internal.qwt.ch" (internalSite {
+        upstream = "http://dellserver.internal.qwt.ch:${toString port}";
+        websockets = true;
+      })) (import ../dellserver/dev-sites.nix);
   };
 
   # Everything public on this host. home and backup are defined in

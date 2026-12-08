@@ -302,8 +302,10 @@ in {
     true
   '';
 
-  # allowedTCPPorts cannot restrict by source, as in paperless.nix.
-  networking.firewall.extraCommands = ''
-    iptables -A nixos-fw -p tcp -s packardserver.internal.qwt.ch --dport ${toString port} -j nixos-fw-accept
-  '';
+  # allowedTCPPorts cannot restrict by source, as in paperless.nix. T3
+  # itself, and the dev servers that nginx serves under a name
+  # (dev-sites.nix).
+  networking.firewall.extraCommands = lib.concatMapStrings (p: ''
+    iptables -A nixos-fw -p tcp -s packardserver.internal.qwt.ch --dport ${toString p} -j nixos-fw-accept
+  '') ([ port ] ++ lib.attrValues (import ./dev-sites.nix));
 }
