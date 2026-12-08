@@ -1,0 +1,347 @@
+diff --git a/apps/server/src/device/SshDeviceHost.ts b/apps/server/src/device/SshDeviceHost.ts
+index 15dfda69..64b87de9 100644
+--- a/apps/server/src/device/SshDeviceHost.ts
++++ b/apps/server/src/device/SshDeviceHost.ts
+@@ -30,6 +30,11 @@ import { makeDeviceHubOperations } from "./DeviceHubOperations.ts";
+ import { quoteRemoteArg, remoteDeviceEnvironment, remoteDeviceScript } from "./sshDeviceScript.ts";
+ 
+ const UNHEALTHY_PROBE_LIMIT = 3;
++// The two serve-sim paths the stream client asks for, and the id of a real iPhone or iPad. A
++// simulator's id is a UUID and stays with the hub.
++const IOS_LIVE_STREAM = /^\/vendor\/serve-sim\/helper\/([^/]+)\/stream\.avcc$/;
++const IOS_LIVE_INPUT = "/vendor/serve-sim/helper/ws";
++const REAL_IOS_UDID = /^(?:[0-9a-f]{8}-[0-9a-f]{16}|[0-9a-f]{40})$/i;
+ const FORWARDS_HELD = "t3-device-forwards-held";
+ 
+ /** The host bootstrap failed on a host identified as Windows. */
+@@ -82,6 +87,8 @@ const Started = Schema.Struct({
+   daemonPort: Schema.optionalKey(Schema.Int),
+   token: Schema.optionalKey(Schema.String),
+   entryPath: Schema.optionalKey(Schema.String),
++  iosLivePort: Schema.optionalKey(Schema.Int),
++  iosLiveToken: Schema.optionalKey(Schema.String),
+   helpers: Schema.Struct({
+     serveSimAxSettings: Schema.NullOr(Schema.String),
+     serveSimCli: Schema.NullOr(Schema.String),
+@@ -382,6 +389,16 @@ export const make = Effect.fn("SshDeviceHost.make")(function* (
+           }),
+       ),
+     );
++    const iosLivePort = yield* net.reserveLoopbackPort("127.0.0.1").pipe(
++      Effect.mapError(
++        (cause) =>
++          new DeviceHost.DeviceHostError({
++            hostId: config.id,
++            step: "reserving iOS live view port",
++            cause,
++          }),
++      ),
++    );
+     const scope = yield* Scope.make();
+     connectionScope = scope;
+     const child = yield* spawner
+@@ -414,6 +431,9 @@ export const make = Effect.fn("SshDeviceHost.make")(function* (
+             ...(remote.daemonPort === undefined
+               ? []
+               : ["-L", `127.0.0.1:${daemonPort}:127.0.0.1:${remote.daemonPort}`]),
++            ...(remote.iosLivePort === undefined
++              ? []
++              : ["-L", `127.0.0.1:${iosLivePort}:127.0.0.1:${remote.iosLivePort}`]),
+             config.target,
+             // The server holds the only write end of this stdin, so when it exits for any
+             // reason the remote `cat` sees EOF and ssh exits once its forwarded connections
+@@ -502,6 +522,27 @@ export const make = Effect.fn("SshDeviceHost.make")(function* (
+         : {}),
+       helpers: remote.helpers,
+       run,
++      // The helper on the Mac serves real iOS devices; everything else is the hub's.
++      ...(remote.iosLivePort !== undefined && remote.iosLiveToken !== undefined
++        ? {
++            upstream: (hubPath: string, search: URLSearchParams) =>
++              Effect.sync(() => {
++                const stream = IOS_LIVE_STREAM.exec(hubPath);
++                const device = stream ? stream[1]! : search.get("device");
++                if ((stream || hubPath === IOS_LIVE_INPUT) && device && REAL_IOS_UDID.test(device))
++                  return {
++                    url: `http://127.0.0.1:${iosLivePort}/${stream ? `stream/${device}` : `input?device=${device}`}`,
++                    headers: { authorization: `Bearer ${remote.iosLiveToken}` },
++                    protocols: [],
++                  };
++                return {
++                  url: `${hubOrigin}${hubPath}${search.size > 0 ? `?${search.toString()}` : ""}`,
++                  headers: { authorization: `Bearer ${remote.hubToken}` },
++                  protocols: [],
++                };
++              }),
++          }
++        : {}),
+     };
+     for (const [baseUrl, route] of [
+       [next.hub.origin, "/readyz"],
+diff --git a/apps/server/src/device/iosLiveHelper.ts b/apps/server/src/device/iosLiveHelper.ts
+new file mode 100644
+index 00000000..55e43455
+--- /dev/null
++++ b/apps/server/src/device/iosLiveHelper.ts
+@@ -0,0 +1,71 @@
++/**
++ * Runs on a Mac device host and serves real iPhones and iPads to the Device panel in the two
++ * serve-sim shapes its stream client already speaks: an AVCC stream and a tagged input socket.
++ * simctl and serve-sim know simulators only. The screen comes from Simlock's
++ * `simlock-device-capture` (T3CODE_IOS_DEVICE_CAPTURE), the touches go through Callstack's
++ * ios-mirror Node addon (T3CODE_IOS_DEVICE_INPUT). Both use Xcode's private CoreDevice services
++ * and need Xcode 27 and iOS 27. The addon takes touches only while its own HEVC stream is open,
++ * so that stream is read and dropped.
++ */
++export const iosLiveHelperScript = String.raw`
++const http = require('node:http');
++const { spawn } = require('node:child_process');
++const [port, hubEntry] = process.argv.slice(2);
++const { WebSocketServer } = require('node:module').createRequire(hubEntry)('ws');
++const authorized = request => request.headers.authorization === 'Bearer ' + process.env.T3CODE_IOS_LIVE_TOKEN;
++const UDID = /^[0-9A-Fa-f-]{24,40}$/;
++const server = http.createServer((request, response) => {
++  const url = new URL(request.url, 'http://127.0.0.1');
++  if (url.pathname === '/readyz') return response.end('ok');
++  const udid = /^\/stream\/([^/]+)$/.exec(url.pathname)?.[1];
++  if (!authorized(request) || !udid || !UDID.test(udid)) { response.statusCode = 404; return response.end(); }
++  const capture = spawn(process.env.T3CODE_IOS_DEVICE_CAPTURE, [udid, '--codec', 'avcc', '--fps', '30', '--bitrate', '6000000', '--max-dimension', '1600'], { stdio: ['pipe', 'pipe', 'inherit'] });
++  response.writeHead(200, { 'content-type': 'application/octet-stream' });
++  capture.stdout.pipe(response);
++  capture.once('error', () => response.destroy());
++  // Closing stdin is the stop the capture program was built for; a stuck one is killed.
++  response.once('close', () => { capture.stdin.end(); setTimeout(() => capture.kill('SIGKILL'), 2000).unref(); });
++});
++const sockets = new WebSocketServer({ noServer: true });
++server.on('upgrade', (request, socket, head) => {
++  const url = new URL(request.url, 'http://127.0.0.1');
++  const udid = url.searchParams.get('device') ?? '';
++  if (!authorized(request) || url.pathname !== '/input' || !UDID.test(udid)) return socket.destroy();
++  sockets.handleUpgrade(request, socket, head, ws => void serveInput(ws, udid));
++});
++const tagged = (tag, value) => Buffer.concat([Buffer.from([tag]), Buffer.from(JSON.stringify(value))]);
++async function serveInput(ws, udid) {
++  let session = null;
++  let closed = false;
++  let generation = null;
++  let touches = Promise.resolve();
++  const fail = error => { console.error(udid, error?.message ?? error); ws.close(1011, String(error?.message ?? error).slice(0, 120)); };
++  ws.on('error', () => {});
++  ws.on('close', () => { closed = true; void session?.close(); });
++  ws.on('message', data => {
++    if (!session || generation === null || data[0] !== 0x03) return;
++    let message;
++    try { message = JSON.parse(data.subarray(1).toString()); } catch { return; }
++    const phase = { begin: 0, move: 1, end: 2 }[message.type];
++    const unit = value => Math.min(1, Math.max(0, Number(value) || 0));
++    if (phase === undefined) return;
++    const sample = { phase, x: unit(message.x), y: unit(message.y), width: 1, height: 1 };
++    // The addon takes one write at a time and rejects a touch from an older video generation.
++    touches = touches.then(() => session.touch([sample], generation)).catch(error => console.error(udid, error.message));
++  });
++  try {
++    session = await require(process.env.T3CODE_IOS_DEVICE_INPUT).openDevice(udid);
++    if (closed) return void session.close();
++    while (!closed) {
++      const batch = await session.read();
++      if (batch.frames.length > 0) generation = batch.generation;
++      if (batch.configuration) {
++        // The device streams its panel's native buffer. Only an upright interface is handled.
++        ws.send(tagged(0x82, { width: batch.configuration.width, height: batch.configuration.height, orientation: 'portrait' }));
++        ws.send(Buffer.from([0x83]));
++      }
++    }
++  } catch (error) { if (!closed) fail(error); }
++}
++server.listen(Number(port), '127.0.0.1');
++`;
+diff --git a/apps/server/src/device/sshDeviceScript.ts b/apps/server/src/device/sshDeviceScript.ts
+index a7c025aa..bb625629 100644
+--- a/apps/server/src/device/sshDeviceScript.ts
++++ b/apps/server/src/device/sshDeviceScript.ts
+@@ -1,5 +1,6 @@
+ import { deviceToolMaintenanceScript } from "./deviceToolMaintenance.ts";
+ import { AGENT_DEVICE_VERSION, DEVICE_HUB_VERSION } from "./DeviceToolchain.ts";
++import { iosLiveHelperScript } from "./iosLiveHelper.ts";
+ 
+ export const quoteRemoteArg = (value: string) => `'${value.replaceAll("'", "'\"'\"'")}'`;
+ 
+@@ -28,6 +29,7 @@ const owner = ${JSON.stringify(owner)};
+ const mode = ${JSON.stringify(mode)};
+ const hubVersion = ${JSON.stringify(DEVICE_HUB_VERSION)};
+ const agentVersion = ${JSON.stringify(AGENT_DEVICE_VERSION)};
++const iosLiveHelper = ${JSON.stringify(iosLiveHelperScript)};
+ ` +
+   deviceToolMaintenanceScript +
+   String.raw`
+@@ -177,8 +179,19 @@ async function install(name, version, entry) {
+     const pid = read(daemonFile)?.pid;
+     return Number.isSafeInteger(pid) && pid > 0 && !maintenanceAlive(pid);
+   };
++  // The helper for real iOS devices holds no state, so every start replaces it.
++  const liveFile = path.join(state, 'ios-live.json');
++  const liveScript = path.join(state, 'ios-live.cjs');
++  const stopLive = () => {
++    const pid = read(liveFile)?.pid;
++    if (pid && (run('ps', ['-p', String(pid), '-o', 'command=']).stdout || '').includes(liveScript)) {
++      try { process.kill(pid, 'SIGTERM'); } catch {}
++    }
++    fs.rmSync(liveFile, { force: true });
++  };
+   if (mode === 'stop' || mode === 'stop-agent') {
+     const hub = read(hubFile);
++    if (mode === 'stop') stopLive();
+     if (mode === 'stop' && hub && hub.owner === owner) {
+       stopHub(hub);
+       fs.rmSync(hubFile, { force: true });
+@@ -262,10 +275,24 @@ async function install(name, version, entry) {
+   write(agentFile, { entryPath: agentEntry });
+   agentResult = { daemonPort: daemon.httpPort, token: daemon.token, entryPath: agentEntry };
+   }
++  let liveResult = {};
++  stopLive();
++  if (ios && [process.env.T3CODE_IOS_DEVICE_CAPTURE, process.env.T3CODE_IOS_DEVICE_INPUT].every(file => file && fs.existsSync(file))) {
++    fs.writeFileSync(liveScript, iosLiveHelper, { mode: 0o600 });
++    const iosLivePort = await port();
++    const iosLiveToken = require('node:crypto').randomUUID();
++    const log = fs.openSync(path.join(state, 'ios-live.log'), 'w', 0o600);
++    const child = spawn(process.execPath, [liveScript, String(iosLivePort), hubEntry], { cwd: state, detached: true, stdio: ['ignore', log, log], env: { ...process.env, T3CODE_IOS_LIVE_TOKEN: iosLiveToken } });
++    fs.closeSync(log);
++    child.unref();
++    write(liveFile, { pid: child.pid });
++    for (let attempt = 0; attempt < 50 && !await healthy(iosLivePort, '/readyz'); attempt++) await sleep(100);
++    liveResult = { iosLivePort, iosLiveToken };
++  }
+   const vendor = path.resolve(path.dirname(hubEntry), '../../vendor/serve-sim/dist');
+   const optional = file => fs.existsSync(file) ? file : null;
+   await pruneTools(path.join(root, 'tools'), [['expo-device-hub', hubVersion], ...(mode === 'agent-start' ? [['agent-device', agentVersion]] : [])], true).catch(() => {});
+-  console.log(JSON.stringify({ nodePath: process.execPath, platforms, tools: versions(), hubPort: hub.port, hubToken: hub.token, ...agentResult,
++  console.log(JSON.stringify({ nodePath: process.execPath, platforms, tools: versions(), hubPort: hub.port, hubToken: hub.token, ...agentResult, ...liveResult,
+     helpers: { serveSimAxSettings: optional(path.join(vendor, 'simax/serve-sim-ax-settings')), serveSimCli: optional(path.join(vendor, 'serve-sim.js')) } }));
+   } finally { releaseHost(); }
+ })().catch(error => { console.error(error.message); process.exitCode = 1; });
+diff --git a/apps/server/src/mcp/toolkits/device/handlers.ts b/apps/server/src/mcp/toolkits/device/handlers.ts
+index 3f41b8b6..7d9bf223 100644
+--- a/apps/server/src/mcp/toolkits/device/handlers.ts
++++ b/apps/server/src/mcp/toolkits/device/handlers.ts
+@@ -57,7 +57,7 @@ function agentDeviceQuickStart(
+       : host?.kind === "eas"
+         ? "This is an Expo Simulators session in the cloud. It bills the Expo account per minute until it stops, so call device_close with shutdown: true when you are done. It starts with no apps installed: install-from-source <url> installs a build from a URL (iOS needs a .tar.gz containing a .app), and install uploads one from this machine."
+         : device.physical && device.platform === "ios"
+-          ? `This is a real ${device.name}, not a simulator, and someone uses it every day: leave it as you found it. The Device panel shows no live view of it and device_screenshot cannot capture it, so take screenshots with ${run("screenshot <path>")} and read the file. device_close never powers it off. First use builds and installs an XCTest runner on it, which needs code signing on the device host; later commands are fast.`
++          ? `This is a real ${device.name}, not a simulator, and someone uses it every day: leave it as you found it. device_screenshot cannot capture it, so take screenshots with ${run("screenshot <path>")} and read the file. device_close never powers it off. First use builds and installs an XCTest runner on it, which needs code signing on the device host; later commands are fast.`
+           : device.platform === "ios"
+             ? "First use builds an XCTest runner and can take a couple of minutes; later commands are fast."
+             : "The Android snapshot helper installs itself on first use.";
+@@ -416,10 +416,15 @@ const handlers = {
+               : `Device ${input.deviceId} is not open in this thread. Call device_open first.`,
+         });
+       }
+-      const listed = (yield* devices.state).devices.find(
++      const listedState = yield* devices.state;
++      const listed = listedState.devices.find(
+         (device) => device.hostId === target.hostId && device.id === target.deviceId,
+       );
+-      if (listed?.physical && listed.platform === "ios") {
++      // A Simlock lease of a real device screenshots through its gateway.
++      const leased = listedState.hosts.some(
++        (host) => host.id === target.hostId && host.kind === "simlock",
++      );
++      if (listed?.physical && listed.platform === "ios" && !leased) {
+         return yield* new DeviceToolUnavailableError({
+           reason:
+             "device_screenshot cannot capture a real iOS device. Run the agent-device command from device_open with screenshot <path>, then read the file.",
+diff --git a/apps/web/src/components/device/DeviceStreamView.tsx b/apps/web/src/components/device/DeviceStreamView.tsx
+index 6b7a9ac6..e4d4750e 100644
+--- a/apps/web/src/components/device/DeviceStreamView.tsx
++++ b/apps/web/src/components/device/DeviceStreamView.tsx
+@@ -50,7 +50,9 @@ function screenAspect(platform: DevicePlatform, screen: DeviceScreenSize | null)
+ 
+ // serve-sim sends raw portrait framebuffers even when iOS reports landscape; rotate the display.
+ function screenRotation(platform: DevicePlatform, screen: DeviceScreenSize | null): number {
+-  if (platform !== "ios" || !screen || screen.width > screen.height) return 0;
++  if (platform !== "ios" || !screen) return 0;
++  // A real iPad streams its panel's landscape buffer while its interface is upright.
++  if (screen.width > screen.height) return screen.orientation === "portrait" ? 90 : 0;
+   switch (screen.orientation) {
+     case "landscape_left":
+       return 90;
+diff --git a/apps/web/src/components/device/DeviceWorkspace.tsx b/apps/web/src/components/device/DeviceWorkspace.tsx
+index 277416d7..08f12341 100644
+--- a/apps/web/src/components/device/DeviceWorkspace.tsx
++++ b/apps/web/src/components/device/DeviceWorkspace.tsx
+@@ -2,16 +2,14 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+ import { m } from "~/i18n/messages";
+ import * as Schema from "effect/Schema";
+ import type { DeviceHostSummary, DeviceSummary, EnvironmentId } from "@t3tools/contracts";
+-import { T, useGT } from "gt-react";
++import { useGT } from "gt-react";
+ import { useRef, useState } from "react";
+ import {
+   captureDeviceScreenshot,
+   DeviceScreenshotError,
+ } from "@t3tools/client-runtime/device/screenshot";
+-import { Button } from "~/components/ui/button";
+ import { refreshDeviceHubAccess, useDeviceHubAccess } from "~/state/device";
+ import { DeviceControlsRail } from "./DeviceControlsRail";
+-import { DeviceLoadingView } from "./DeviceLoadingView";
+ import { DeviceStreamView } from "./DeviceStreamView";
+ import { DeviceToolsPanel } from "./DeviceToolsPanel";
+ import { useDeviceControls } from "./useDeviceControls";
+@@ -41,8 +39,9 @@ export function DeviceWorkspace(props: {
+   const access = useDeviceHubAccess(props.environmentId, props.device.hostId);
+   // Settings and tools run commands on the device's own machine, which Expo and Simlock do not expose.
+   const runsHostCommands = props.hostKind === "local" || props.hostKind === "ssh";
+-  // serve-sim streams simulators only, and the settings and tools are simctl's.
+-  const realIos = props.device.physical && props.device.platform === "ios";
++  // A real device streams like a Simlock lease; the settings and tools are simctl's.
++  const realIos =
++    props.device.physical && props.device.platform === "ios" && props.hostKind !== "simlock";
+   const controls = useDeviceControls({
+     ...props,
+     access,
+@@ -81,20 +80,6 @@ export function DeviceWorkspace(props: {
+         setScreenshotPending(false);
+       });
+   };
+-  if (realIos)
+-    return (
+-      <DeviceLoadingView
+-        name={props.device.name}
+-        description={`${props.hostLabel} · ${props.device.version}`}
+-        stage="stream"
+-        message={gt`No live view of a real device. The agent drives it with agent-device.`}
+-        error
+-      >
+-        <Button size="sm" variant="outline" onClick={props.onClose}>
+-          <T>Close</T>
+-        </Button>
+-      </DeviceLoadingView>
+-    );
+   return (
+     <>
+       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+@@ -112,7 +97,7 @@ export function DeviceWorkspace(props: {
+             deviceId={props.device.id}
+             hostId={props.device.hostId}
+             visible={props.visible}
+-            serveSimOnly={props.hostKind === "simlock"}
++            serveSimOnly={props.hostKind === "simlock" || realIos}
+             axOverlay={axOverlay}
+             allowPhoneView
+             renderControls={(view) => (
+diff --git a/apps/web/src/components/preview/ThreadPreviewMiniPlayer.tsx b/apps/web/src/components/preview/ThreadPreviewMiniPlayer.tsx
+index 08e76fcf..4efd622c 100644
+--- a/apps/web/src/components/preview/ThreadPreviewMiniPlayer.tsx
++++ b/apps/web/src/components/preview/ThreadPreviewMiniPlayer.tsx
+@@ -421,7 +421,9 @@ function DeviceMiniPlayer({
+             deviceDescription={`${hostLabel} · ${device?.version ?? source.platform}`}
+             visible
+             viewId={viewId}
+-            serveSimOnly={host?.kind === "simlock"}
++            serveSimOnly={
++              host?.kind === "simlock" || (device?.physical === true && source.platform === "ios")
++            }
+           />
+         </div>
+       )}

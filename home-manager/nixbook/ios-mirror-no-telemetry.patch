@@ -1,0 +1,71 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -458,7 +458,6 @@
+ dependencies = [
+  "flate2",
+  "idevice",
+- "mobile-dev-telemetry",
+  "napi",
+  "napi-build",
+  "napi-derive",
+@@ -470,13 +469,6 @@
+ ]
+ 
+ [[package]]
+-name = "mobile-dev-telemetry"
+-version = "0.1.0"
+-dependencies = [
+- "cc",
+-]
+-
+-[[package]]
+ name = "napi"
+ version = "3.14.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -8,7 +8,6 @@
+ crate-type = ["cdylib"]
+ 
+ [dependencies]
+-mobile-dev-telemetry = { path = "../telemetry" }
+ idevice = { git = "https://github.com/jkcoxson/idevice", rev = "a64b8867815b3da17b5c927531bdba877e8456ef", default-features = false, features = ["ring", "usbmuxd", "core_device_proxy", "tunnel_tcp_stack", "display_stream"] }
+ napi = { version = "3", default-features = false, features = ["napi8", "tokio_rt"] }
+ napi-derive = "3"
+--- a/src/addon.rs
++++ b/src/addon.rs
+@@ -14,10 +14,6 @@
+ use tokio::sync::{Notify, mpsc};
+ use uuid::Uuid;
+ 
+-#[napi_derive::module_init]
+-pub fn initialize_telemetry() {
+-    mobile_dev_telemetry::init("ios-mirror");
+-}
+ 
+ struct Shared {
+     queue: Mutex<Queue>,
+@@ -93,7 +89,6 @@
+ 
+     #[napi]
+     pub async fn touch(&self, samples: Vec<TouchSample>, generation: u32) -> Result<()> {
+-        let _timing = mobile_dev_telemetry::Timer::start(mobile_dev_telemetry::Timing::Input);
+         if samples.is_empty() || samples.len() > 64 { return Err(Error::from_reason("Send between one and 64 physical iOS touch samples.")); }
+         let (reply, received) = tokio::sync::oneshot::channel();
+         let command = Command::Touch { samples, generation, reply };
+@@ -120,7 +115,6 @@
+ 
+ #[napi]
+ pub async fn open_device(udid: String) -> Result<Capture> {
+-    let _timing = mobile_dev_telemetry::Timer::start(mobile_dev_telemetry::Timing::Connect);
+     let shared = Arc::new(Shared { queue: Mutex::new(Queue::default()), changed: Notify::new(), stopped: Notify::new() });
+     let (sender, receiver) = mpsc::unbounded_channel();
+     let (started, ready) = tokio::sync::oneshot::channel();
+@@ -305,7 +299,6 @@
+                             video_packets = video_packets.wrapping_add(1);
+                             last_video_packet = Instant::now();
+                         }
+-                        let _timing = mobile_dev_telemetry::Timer::start(mobile_dev_telemetry::Timing::FrameProcess);
+                         for event in assembler.push_packet(&packet) {
+                             match event {
+                                 HevcDepacketizerEvent::PacketRejected(_) => {},

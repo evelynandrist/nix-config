@@ -86,6 +86,47 @@ let
       esac
     '';
   };
+
+  # The two programs T3's Device panel needs for a real iPad (see
+  # nixos/dellserver/t3code-real-ios-live-view.patch). Both talk to the
+  # device over Xcode's private CoreDevice connection and need Xcode 27 and
+  # iOS 27. Pinned here by hash, so nothing is fetched from npm at runtime.
+  #
+  # The screen as H.264, the one codec T3's panel decodes. Simlock ships
+  # this program prebuilt only; it reads the screen and sends no input.
+  simlock-device-capture = pkgs.runCommand "simlock-device-capture-0.10.0" {
+    src = pkgs.fetchurl {
+      url = "https://registry.npmjs.org/simlock/-/simlock-0.10.0.tgz";
+      hash = "sha256-8MXVaVGjxOJ/KmhSJ5y1m6tW9eVIFRoaPDO7F/GOX3I=";
+    };
+  } ''
+    tar -xzf $src package/dist/bin/simlock-device-capture
+    install -Dm755 package/dist/bin/simlock-device-capture $out/bin/simlock-device-capture
+  '';
+
+  # Touches, as a Node addon built from source. The patch takes out its
+  # telemetry and nothing else. Its own video is HEVC, which the panel
+  # cannot decode, so only its input is used.
+  ios-mirror = pkgs.rustPlatform.buildRustPackage {
+    pname = "ios-mirror";
+    version = "0-unstable-2026-10-28";
+    src = pkgs.fetchFromGitHub {
+      owner = "callstackincubator";
+      repo = "mobile-dev";
+      rev = "7ea9a42c713117464a36c2f4ebde424b13059bb7";
+      hash = "sha256-J4hMJEUrDqMuI49aVoz6uMlrQLI1EDivgw/EP+etTKc=";
+    };
+    sourceRoot = "source/packages/native/ios-mirror";
+    cargoPatches = [ ./ios-mirror-no-telemetry.patch ];
+    cargoHash = "sha256-vOd55KKYpvatcYEMiSf2SXJY4TWExMp0OoD75vwUtKA=";
+    doCheck = false;
+    dontStrip = true;
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 target/*/release/libmobile_dev_ios_mirror.dylib $out/lib/ios-mirror.node
+      runHook postInstall
+    '';
+  };
 in
 {
   # T3 on dellserver drives the iPads here through agent-device, which signs
@@ -93,6 +134,11 @@ in
   # reach the non-login ssh shell T3 starts it from. The id is public: it is
   # in the signature of every app the team ships.
   home.sessionVariables.AGENT_DEVICE_IOS_TEAM_ID = "8JRVL3S6KF";
+
+  # Where T3's helper on this Mac finds the two programs above. Without
+  # them the panel shows no live view of a real device.
+  home.sessionVariables.T3CODE_IOS_DEVICE_CAPTURE = "${simlock-device-capture}/bin/simlock-device-capture";
+  home.sessionVariables.T3CODE_IOS_DEVICE_INPUT = "${ios-mirror}/lib/ios-mirror.node";
 
   home.packages = with pkgs; [
     ios-keychain

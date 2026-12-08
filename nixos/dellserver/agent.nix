@@ -159,9 +159,17 @@ let
   # TEMP(flake-update): T3's device hub lists simulators only. With this
   # patch an ssh or local device host also lists the iPhones and iPads it
   # has paired and reaches now (devicectl), so an agent can open one and
-  # drive it with agent-device. The panel shows no live view of one (a
-  # placeholder instead), device_screenshot refuses it, and closing never
-  # powers it off. Delete it once t3code lists real iOS devices itself.
+  # drive it with agent-device. device_screenshot refuses it, and closing
+  # never powers it off. Delete it once t3code lists real iOS devices
+  # itself.
+  # TEMP(flake-update): the live view of such a device in the panel, and
+  # taps from it. On an ssh host T3 starts one more helper on the Mac and
+  # sends the stream and input requests for a real device to it. The helper
+  # runs the two programs home-manager/nixbook/ios.nix installs and names
+  # in T3CODE_IOS_DEVICE_CAPTURE and T3CODE_IOS_DEVICE_INPUT; without them
+  # it is not started. The picture is turned upright for a portrait
+  # interface only, and there is no keyboard or hardware button. Delete it
+  # together with the patch above.
   t3codeUnwrapped = t3codeNewest.unwrapped.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
       ./t3code-unreadable-checks.patch
@@ -170,6 +178,7 @@ let
       ./t3code-localhost-links.patch
       ./t3code-pr-multi-repo.patch
       ./t3code-real-ios-devices.patch
+      ./t3code-real-ios-live-view.patch
     ];
   });
   t3codeBase = t3codeNewest.override {
@@ -276,8 +285,9 @@ in {
     wantedBy = [ "multi-user.target" ];
     after = [ "network-online.target" "agent-ssh-key.service" ];
     wants = [ "network-online.target" "agent-ssh-key.service" ];
-    # nix, ssh, rsync and sudo for the agent's tools
-    path = [ "/run/wrappers" "/run/current-system/sw" ];
+    # nix, ssh, rsync and sudo for the agent's tools. npm because T3
+    # installs agent-device with it at the first device_open.
+    path = [ "/run/wrappers" "/run/current-system/sw" pkgs.nodejs ];
     environment = {
       HOME = home;
       # T3's terminal; systemd does not set SHELL for system services
