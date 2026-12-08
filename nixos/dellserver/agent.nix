@@ -10,8 +10,9 @@
 #   .t3/userdata/   T3's thread database, logs and secrets.
 #                   settings.json and keybindings.json are in the nightly
 #                   restic backup, nothing else (transcripts are not).
-#   .claude/        Claude Code's login and settings. skills/ is in the
-#                   backup, except synced/ (downloaded by Claude Code).
+#   .claude/        Claude Code's login and settings. settings.json and
+#                   skills/ are in the backup, except skills/synced/
+#                   (downloaded by Claude Code).
 #   .ssh/id_ed25519 the agent's own key, made by agent-ssh-key on first boot.
 #                   Added to Evelyn's GitHub and Bitbucket: it can push
 #                   branches to every repo she can reach, but not to
@@ -19,8 +20,13 @@
 #                   and merging one needs a GitHub login). It also logs in
 #                   to the nixbook as Evelyn (home-manager/nixbook/ssh.nix).
 #   repos/          clones.  worktrees/  T3's worktrees (set in T3 settings).
-#                   repos/personal-finances is in the backup: it has no
-#                   remote, every other clone can be fetched again.
+#                   repos/personal-finances and repos/rimon-hub are in
+#                   the backup: they have no remote, every other clone can
+#                   be fetched again.
+#   .config/rimon-stack/
+#                   settings and logins for the work stack's local servers,
+#                   put there by Evelyn (repos/rimon-hub/stack). In the
+#                   backup.
 #   .t3/tools/      the headless Chrome behind T3's browser (the agent's
 #                   preview_* tools). T3 downloads it itself, pinned by
 #                   version and hash, so it only changes with t3code.
@@ -307,11 +313,12 @@ in {
   # Without fonts every page renders in one fallback face.
   fonts.enableDefaultPackages = true;
 
-  # The two settings files, the skills written by hand and the one repo
-  # without a remote. Listed only when they exist: a missing path makes
-  # restic fail the whole run.
+  # The settings files, the skills written by hand, the two folders in
+  # repos/ without a remote and what Evelyn put into .config/rimon-stack by
+  # hand. Listed only when they exist: a missing path makes restic fail the
+  # whole run.
   services.restic.backups.cranium.dynamicFilesFrom = ''
-    for f in ${userdata}/settings.json ${userdata}/keybindings.json ${home}/.claude/skills/* ${home}/repos/personal-finances; do
+    for f in ${userdata}/settings.json ${userdata}/keybindings.json ${home}/.claude/settings.json ${home}/.claude/skills/* ${home}/repos/personal-finances ${home}/repos/rimon-hub ${home}/.config/rimon-stack; do
       case "$f" in */synced) continue ;; esac
       [ -e "$f" ] && echo "$f"
     done
@@ -319,9 +326,10 @@ in {
   '';
 
   # allowedTCPPorts cannot restrict by source, as in paperless.nix. T3
-  # itself, and 3000 to 3002: the dev servers that nginx on packardserver
-  # serves as rimon, rimon2 and rimon3.internal.qwt.ch.
+  # itself, and the dev servers that nginx on packardserver serves: 3000 to
+  # 3002 as rimon, rimon2 and rimon3.internal.qwt.ch, 3010 to 3012 as their
+  # -api and 3020 to 3022 as their -walter names.
   networking.firewall.extraCommands = lib.concatMapStrings (p: ''
     iptables -A nixos-fw -p tcp -s packardserver.internal.qwt.ch --dport ${toString p} -j nixos-fw-accept
-  '') [ port 3000 3001 3002 ];
+  '') [ port 3000 3001 3002 3010 3011 3012 3020 3021 3022 ];
 }

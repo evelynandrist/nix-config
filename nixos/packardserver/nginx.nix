@@ -124,7 +124,28 @@
       "rimon.internal.qwt.ch" = internalSite { upstream = "http://dellserver.internal.qwt.ch:3000"; websockets = true; };
       "rimon2.internal.qwt.ch" = internalSite { upstream = "http://dellserver.internal.qwt.ch:3001"; websockets = true; };
       "rimon3.internal.qwt.ch" = internalSite { upstream = "http://dellserver.internal.qwt.ch:3002"; websockets = true; };
-    };
+      # The back-ends of those three, when the agent runs them too instead
+      # of pointing the front-end at the deployed test ones: the API on
+      # 3010 to 3012 and the document chat on 3020 to 3022, one of each per
+      # front-end. The page calls them from the browser, so they need https
+      # names of their own. websockets: the API's live connections. No body
+      # limit: uploads. No buffering and a long read timeout: both stream
+      # answers that pause for longer than nginx's 60 seconds.
+    } // lib.listToAttrs (lib.concatMap
+      (n:
+        let
+          name = "rimon${lib.optionalString (n > 0) (toString (n + 1))}";
+          backend = suffix: port: lib.nameValuePair "${name}-${suffix}.internal.qwt.ch" (internalSite {
+            upstream = "http://dellserver.internal.qwt.ch:${toString (port + n)}";
+            websockets = true;
+            extraConfig = ''
+              client_max_body_size 0;
+              proxy_buffering off;
+              proxy_read_timeout 600s;
+            '';
+          });
+        in [ (backend "api" 3010) (backend "walter" 3020) ])
+      [ 0 1 2 ]);
   };
 
   # Everything public on this host. home and backup are defined in
