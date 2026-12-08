@@ -105,8 +105,9 @@ let
   '';
 
   # Touches, as a Node addon built from source. The patch takes out its
-  # telemetry and nothing else. Its own video is HEVC, which the panel
-  # cannot decode, so only its input is used.
+  # telemetry and adds one call that returns the interface orientation,
+  # which T3 needs to turn the picture and the touches. Its own video is
+  # HEVC, which the panel cannot decode, so only its input is used.
   ios-mirror = pkgs.rustPlatform.buildRustPackage {
     pname = "ios-mirror";
     version = "0-unstable-2026-10-28";
@@ -117,7 +118,7 @@ let
       hash = "sha256-J4hMJEUrDqMuI49aVoz6uMlrQLI1EDivgw/EP+etTKc=";
     };
     sourceRoot = "source/packages/native/ios-mirror";
-    cargoPatches = [ ./ios-mirror-no-telemetry.patch ];
+    cargoPatches = [ ./ios-mirror.patch ];
     cargoHash = "sha256-vOd55KKYpvatcYEMiSf2SXJY4TWExMp0OoD75vwUtKA=";
     doCheck = false;
     dontStrip = true;

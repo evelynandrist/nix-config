@@ -80,10 +80,10 @@ index 15dfda69..64b87de9 100644
        [next.hub.origin, "/readyz"],
 diff --git a/apps/server/src/device/iosLiveHelper.ts b/apps/server/src/device/iosLiveHelper.ts
 new file mode 100644
-index 00000000..55e43455
+index 00000000..92af41ac
 --- /dev/null
 +++ b/apps/server/src/device/iosLiveHelper.ts
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,98 @@
 +/**
 + * Runs on a Mac device host and serves real iPhones and iPads to the Device panel in the two
 + * serve-sim shapes its stream client already speaks: an AVCC stream and a tagged input socket.
@@ -92,6 +92,11 @@ index 00000000..55e43455
 + * ios-mirror Node addon (T3CODE_IOS_DEVICE_INPUT). Both use Xcode's private CoreDevice services
 + * and need Xcode 27 and iOS 27. The addon takes touches only while its own HEVC stream is open,
 + * so that stream is read and dropped.
++ *
++ * An iPad with a landscape panel streams that buffer whatever its interface does. The helper
++ * describes the buffer as it is, a landscape screen, so a client that knows nothing of this
++ * shows it undistorted and sends touches in buffer coordinates. `interfaceOrientation` tells a
++ * client that can turn the picture which way is up.
 + */
 +export const iosLiveHelperScript = String.raw`
 +const http = require('node:http');
@@ -100,6 +105,9 @@ index 00000000..55e43455
 +const { WebSocketServer } = require('node:module').createRequire(hubEntry)('ws');
 +const authorized = request => request.headers.authorization === 'Bearer ' + process.env.T3CODE_IOS_LIVE_TOKEN;
 +const UDID = /^[0-9A-Fa-f-]{24,40}$/;
++const ORIENTATIONS = { Portrait: 'portrait', PortraitUpsideDown: 'portrait_upside_down', LandscapeRight: 'landscape_right', LandscapeLeft: 'landscape_left' };
++// devicectl takes the device's orientation, which names the two landscapes the other way round.
++const DEVICE_ORIENTATIONS = { portrait: 'portrait', portrait_upside_down: 'portraitUpsideDown', landscape_right: 'landscapeLeft', landscape_left: 'landscapeRight' };
 +const server = http.createServer((request, response) => {
 +  const url = new URL(request.url, 'http://127.0.0.1');
 +  if (url.pathname === '/readyz') return response.end('ok');
@@ -124,30 +132,49 @@ index 00000000..55e43455
 +  let session = null;
 +  let closed = false;
 +  let generation = null;
++  let size = null;
++  let orientation = 'portrait';
 +  let touches = Promise.resolve();
++  const sendScreen = () => ws.send(tagged(0x82, size.width > size.height ? { ...size, orientation: 'landscape_right', interfaceOrientation: orientation } : { ...size, orientation }));
++  const readOrientation = async () => {
++    const next = ORIENTATIONS[await session.orientation().catch(() => null)];
++    if (!next || next === orientation) return;
++    orientation = next;
++    if (size) sendScreen();
++  };
 +  const fail = error => { console.error(udid, error?.message ?? error); ws.close(1011, String(error?.message ?? error).slice(0, 120)); };
 +  ws.on('error', () => {});
 +  ws.on('close', () => { closed = true; void session?.close(); });
 +  ws.on('message', data => {
-+    if (!session || generation === null || data[0] !== 0x03) return;
++    if (!session || generation === null || (data[0] !== 0x03 && data[0] !== 0x07)) return;
 +    let message;
 +    try { message = JSON.parse(data.subarray(1).toString()); } catch { return; }
++    if (data[0] === 0x07) {
++      const target = DEVICE_ORIENTATIONS[message.orientation];
++      if (target) spawn('xcrun', ['devicectl', 'device', 'orientation', 'set', '--device', udid, target], { stdio: 'ignore' }).once('exit', () => void readOrientation());
++      return;
++    }
 +    const phase = { begin: 0, move: 1, end: 2 }[message.type];
 +    const unit = value => Math.min(1, Math.max(0, Number(value) || 0));
 +    if (phase === undefined) return;
-+    const sample = { phase, x: unit(message.x), y: unit(message.y), width: 1, height: 1 };
++    // Touches use the portrait digitizer; a landscape buffer is that digitizer turned once.
++    const [x, y] = size.width > size.height ? [1 - unit(message.y), unit(message.x)] : [unit(message.x), unit(message.y)];
++    const sample = { phase, x, y, width: 1, height: 1 };
 +    // The addon takes one write at a time and rejects a touch from an older video generation.
 +    touches = touches.then(() => session.touch([sample], generation)).catch(error => console.error(udid, error.message));
 +  });
 +  try {
 +    session = await require(process.env.T3CODE_IOS_DEVICE_INPUT).openDevice(udid);
 +    if (closed) return void session.close();
++    await readOrientation();
++    const watch = setInterval(() => void readOrientation(), 1000);
++    ws.once('close', () => clearInterval(watch));
 +    while (!closed) {
 +      const batch = await session.read();
 +      if (batch.frames.length > 0) generation = batch.generation;
 +      if (batch.configuration) {
-+        // The device streams its panel's native buffer. Only an upright interface is handled.
-+        ws.send(tagged(0x82, { width: batch.configuration.width, height: batch.configuration.height, orientation: 'portrait' }));
++        size = { width: batch.configuration.width, height: batch.configuration.height };
++        sendScreen();
 +        ws.send(Buffer.from([0x83]));
 +      }
 +    }
@@ -252,17 +279,29 @@ index 3f41b8b6..7d9bf223 100644
            reason:
              "device_screenshot cannot capture a real iOS device. Run the agent-device command from device_open with screenshot <path>, then read the file.",
 diff --git a/apps/web/src/components/device/DeviceStreamView.tsx b/apps/web/src/components/device/DeviceStreamView.tsx
-index 6b7a9ac6..e4d4750e 100644
+index 6b7a9ac6..fa95cb5c 100644
 --- a/apps/web/src/components/device/DeviceStreamView.tsx
 +++ b/apps/web/src/components/device/DeviceStreamView.tsx
-@@ -50,7 +50,9 @@ function screenAspect(platform: DevicePlatform, screen: DeviceScreenSize | null)
+@@ -50,7 +50,21 @@ function screenAspect(platform: DevicePlatform, screen: DeviceScreenSize | null)
  
  // serve-sim sends raw portrait framebuffers even when iOS reports landscape; rotate the display.
  function screenRotation(platform: DevicePlatform, screen: DeviceScreenSize | null): number {
 -  if (platform !== "ios" || !screen || screen.width > screen.height) return 0;
 +  if (platform !== "ios" || !screen) return 0;
-+  // A real iPad streams its panel's landscape buffer while its interface is upright.
-+  if (screen.width > screen.height) return screen.orientation === "portrait" ? 90 : 0;
++  // A real iPad with a landscape panel streams that buffer whatever its interface does.
++  if (screen.width > screen.height) {
++    if (!screen.panelLandscape) return 0;
++    switch (screen.orientation) {
++      case "portrait":
++        return 90;
++      case "portrait_upside_down":
++        return -90;
++      case "landscape_left":
++        return 180;
++      default:
++        return 0;
++    }
++  }
    switch (screen.orientation) {
      case "landscape_left":
        return 90;
@@ -346,15 +385,23 @@ index 08e76fcf..4efd622c 100644
          </div>
        )}
 diff --git a/packages/client-runtime/src/device/phoneScene.ts b/packages/client-runtime/src/device/phoneScene.ts
-index 6bf74cf0..c0485aa2 100644
+index 6bf74cf0..fc7bba61 100644
 --- a/packages/client-runtime/src/device/phoneScene.ts
 +++ b/packages/client-runtime/src/device/phoneScene.ts
-@@ -247,13 +247,15 @@ export function updateDisplayUv(
+@@ -61,6 +61,7 @@ export function phoneDisplayLayout(
+     rotation,
+     landscape,
+     rawLandscape: width > height,
++    panelLandscape: screen?.panelLandscape === true,
+   };
+ }
+ 
+@@ -247,13 +248,15 @@ export function updateDisplayUv(
      );
    }
    const uv = geometry.getAttribute("uv");
-+  // A real iPad sends a landscape buffer for an upright interface, turned like landscape_right.
-+  const clockwise = layout.rotation > 0 || !layout.landscape;
++  // A real iPad's landscape panel sits on the device one way, whatever the interface does.
++  const clockwise = layout.rotation > 0 || layout.panelLandscape;
    for (let i = 0; i < position.count; i++) {
      const u = (position.getX(i) + width / 2) / width;
      const v = (position.getY(i) + height / 2) / height;
@@ -367,3 +414,69 @@ index 6bf74cf0..c0485aa2 100644
      );
    }
    uv.needsUpdate = true;
+diff --git a/packages/client-runtime/src/device/phoneViewer.ts b/packages/client-runtime/src/device/phoneViewer.ts
+index af45745f..f5d6e1ee 100644
+--- a/packages/client-runtime/src/device/phoneViewer.ts
++++ b/packages/client-runtime/src/device/phoneViewer.ts
+@@ -225,6 +225,7 @@ export function createPhoneViewer(options: {
+       nextProfile !== profile ||
+       next.aspect !== layout.aspect ||
+       next.rawLandscape !== layout.rawLandscape ||
++      next.panelLandscape !== layout.panelLandscape ||
+       next.rotation !== layout.rotation
+     ) {
+       if (resized) {
+diff --git a/packages/client-runtime/src/device/stream.ts b/packages/client-runtime/src/device/stream.ts
+index db9bc5b6..29099193 100644
+--- a/packages/client-runtime/src/device/stream.ts
++++ b/packages/client-runtime/src/device/stream.ts
+@@ -21,6 +21,8 @@ export interface DeviceScreenSize {
+   readonly height: number;
+   readonly orientation: "portrait" | "portrait_upside_down" | "landscape_left" | "landscape_right";
+   readonly screenId?: number;
++  /** A real iPad whose panel is landscape: the buffer keeps that orientation while `orientation` is the interface's. */
++  readonly panelLandscape?: boolean;
+   readonly supportsHingeAngle?: boolean;
+   readonly supportsPhysicalOrientation?: boolean;
+   readonly hingeAngle?: number;
+@@ -40,6 +42,9 @@ const screenConfigSchema = Schema.Struct({
+   ]),
+   inputUnavailable: Schema.optionalKey(Schema.Boolean),
+   screenId: Schema.optionalKey(Schema.Number),
++  interfaceOrientation: Schema.optionalKey(
++    Schema.Literals(["portrait", "portrait_upside_down", "landscape_left", "landscape_right"]),
++  ),
+   supportsHingeAngle: Schema.optionalKey(Schema.Boolean),
+   supportsPhysicalOrientation: Schema.optionalKey(Schema.Boolean),
+   hingeAngle: Schema.optionalKey(
+@@ -1214,7 +1219,11 @@ export function createDeviceStreamClient(
+               iosInputUnavailable ? resolve(msg("Simulator input is unavailable")) : undefined,
+             );
+             const previous = screen;
+-            screen = config.value;
++            // The host describes a real iPad's landscape buffer as it is and names the way up apart.
++            const { interfaceOrientation, ...described } = config.value;
++            screen = interfaceOrientation
++              ? { ...described, orientation: interfaceOrientation, panelLandscape: true }
++              : described;
+             if (screen.hingePose && screen.hingePose !== previous?.hingePose)
+               rotationCursor = screen.hingePose === "laptop" ? "landscape_left" : "portrait";
+             else if (screen.orientation !== previous?.orientation)
+@@ -1428,6 +1437,17 @@ export function createDeviceStreamClient(
+   const rawPoint = (x: number, y: number) => {
+     // serve-sim streams the raw framebuffer; rotated devices need input
+     // remapped into that raw space.
++    if (screen?.panelLandscape)
++      switch (screen.orientation) {
++        case "portrait":
++          return { x: y, y: 1 - x };
++        case "portrait_upside_down":
++          return { x: 1 - y, y: x };
++        case "landscape_left":
++          return { x: 1 - x, y: 1 - y };
++        default:
++          return { x, y };
++      }
+     if (platform !== "ios" || !screen || screen.width > screen.height) return { x, y };
+     switch (screen.orientation) {
+       case "landscape_left":
