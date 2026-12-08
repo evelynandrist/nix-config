@@ -112,13 +112,19 @@
         # gcode uploads
         extraConfig = "client_max_body_size 0;";
       };
-    }
-    # Dev servers the agent runs on dellserver (websockets: hot reload).
-    // lib.mapAttrs' (name: port:
-      lib.nameValuePair "${name}.internal.qwt.ch" (internalSite {
-        upstream = "http://dellserver.internal.qwt.ch:${toString port}";
-        websockets = true;
-      })) (import ../dellserver/dev-sites.nix);
+      # Dev servers the agent runs on dellserver, for a front-end whose
+      # sign-in and API only accept a page under a known https address, so
+      # that it can be opened on a phone, where the page cannot be localhost.
+      # The names are registered there one by one, hence three fixed ones,
+      # for three dev servers side by side. Ports 3000 to 3002: that
+      # front-end's default and the two after it, and not in the tunnel's
+      # range (nixos/dellserver/t3-tunnel-ports.nix), where any project's dev
+      # server may sit. dellserver opens them for this host (agent.nix).
+      # websockets: hot reload.
+      "rimon.internal.qwt.ch" = internalSite { upstream = "http://dellserver.internal.qwt.ch:3000"; websockets = true; };
+      "rimon2.internal.qwt.ch" = internalSite { upstream = "http://dellserver.internal.qwt.ch:3001"; websockets = true; };
+      "rimon3.internal.qwt.ch" = internalSite { upstream = "http://dellserver.internal.qwt.ch:3002"; websockets = true; };
+    };
   };
 
   # Everything public on this host. home and backup are defined in

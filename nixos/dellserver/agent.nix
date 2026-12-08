@@ -303,9 +303,9 @@ in {
   '';
 
   # allowedTCPPorts cannot restrict by source, as in paperless.nix. T3
-  # itself, and the dev servers that nginx serves under a name
-  # (dev-sites.nix).
+  # itself, and 3000 to 3002: the dev servers that nginx on packardserver
+  # serves as rimon, rimon2 and rimon3.internal.qwt.ch.
   networking.firewall.extraCommands = lib.concatMapStrings (p: ''
     iptables -A nixos-fw -p tcp -s packardserver.internal.qwt.ch --dport ${toString p} -j nixos-fw-accept
-  '') ([ port ] ++ lib.attrValues (import ./dev-sites.nix));
+  '') [ port 3000 3001 3002 ];
 }
