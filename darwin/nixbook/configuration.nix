@@ -70,6 +70,14 @@
     shell = pkgs.zsh;
   };
 
+  # ssh login by key only (the keys: home-manager/nixbook/ssh.nix). macOS
+  # allows passwords by default. This only configures sshd; Remote Login
+  # itself is switched on in System Settings.
+  services.openssh.extraConfig = ''
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+  '';
+
   programs.zsh = {
     enable = true;
     enableCompletion = false;
