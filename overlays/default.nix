@@ -43,10 +43,19 @@ in {
       # the store, which under a NixOS wrapper has no input group. Through
       # the wrapper it gets it (nixos/nixpad/bongocat.nix). 2.2.0 honours
       # CC, so nixpkgs' Makefile edit is not needed.
+      #
+      # The paws go by key code, as on QWERTY, and the cat reads kmonad's
+      # output (nixos/nixpad/kmonad.kbd), which is Colemak: there E (18) is
+      # under the right hand and P (25) under the left, all other letters
+      # keep their side. Fn (464, or 143 on some ThinkPads) is bottom left.
       postPatch = ''
         substituteInPlace src/platform/input.c \
           --replace-fail 'posix_spawn(&helper_pid, "/proc/self/exe"' \
                          'posix_spawn(&helper_pid, "/run/wrappers/bin/bongocat"'
+        substituteInPlace include/graphics/paw_frame.h \
+          --replace-fail '15, 16, 17, 18, 19, 20, 29,  30,' \
+                         '15, 16, 17, 25, 19, 20, 29,  30,' \
+          --replace-fail '56, 58, 125,' '56, 58, 125, 143, 464,'
       '';
     });
   };
