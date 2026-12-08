@@ -248,7 +248,7 @@ index a7c025aa..bb625629 100644
    } finally { releaseHost(); }
  })().catch(error => { console.error(error.message); process.exitCode = 1; });
 diff --git a/apps/server/src/mcp/toolkits/device/handlers.ts b/apps/server/src/mcp/toolkits/device/handlers.ts
-index 3f41b8b6..7d9bf223 100644
+index 3f41b8b6..7f0fc909 100644
 --- a/apps/server/src/mcp/toolkits/device/handlers.ts
 +++ b/apps/server/src/mcp/toolkits/device/handlers.ts
 @@ -57,7 +57,7 @@ function agentDeviceQuickStart(
@@ -256,7 +256,7 @@ index 3f41b8b6..7d9bf223 100644
          ? "This is an Expo Simulators session in the cloud. It bills the Expo account per minute until it stops, so call device_close with shutdown: true when you are done. It starts with no apps installed: install-from-source <url> installs a build from a URL (iOS needs a .tar.gz containing a .app), and install uploads one from this machine."
          : device.physical && device.platform === "ios"
 -          ? `This is a real ${device.name}, not a simulator, and someone uses it every day: leave it as you found it. The Device panel shows no live view of it and device_screenshot cannot capture it, so take screenshots with ${run("screenshot <path>")} and read the file. device_close never powers it off. First use builds and installs an XCTest runner on it, which needs code signing on the device host; later commands are fast.`
-+          ? `This is a real ${device.name}, not a simulator, and someone uses it every day: leave it as you found it. device_screenshot cannot capture it, so take screenshots with ${run("screenshot <path>")} and read the file. device_close never powers it off. First use builds and installs an XCTest runner on it, which needs code signing on the device host; later commands are fast.`
++          ? `This is a real ${device.name}, not a simulator. device_screenshot cannot capture it, so take screenshots with ${run("screenshot <path>")} and read the file. device_close never powers it off. First use builds and installs an XCTest runner on it, which needs code signing on the device host; later commands are fast.`
            : device.platform === "ios"
              ? "First use builds an XCTest runner and can take a couple of minutes; later commands are fast."
              : "The Android snapshot helper installs itself on first use.";
