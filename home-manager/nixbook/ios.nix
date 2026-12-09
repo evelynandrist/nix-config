@@ -128,6 +128,13 @@ let
       runHook postInstall
     '';
   };
+
+  # Stands in front of /usr/bin/xcodebuild on PATH, the only way to reach
+  # agent-device, which calls xcodebuild by name. It changes one call, the
+  # start of agent-device's runner on a real device, and hands every other
+  # one to the real xcodebuild unchanged. The file says why.
+  agent-device-xcodebuild = pkgs.writeScriptBin "xcodebuild"
+    (builtins.readFile ./agent-device-xcodebuild.sh);
 in
 {
   # T3 on dellserver drives the iPads here through agent-device, which signs
@@ -143,6 +150,7 @@ in
 
   home.packages = with pkgs; [
     ios-keychain
+    agent-device-xcodebuild
 
     xcbeautify
     ios-deploy
