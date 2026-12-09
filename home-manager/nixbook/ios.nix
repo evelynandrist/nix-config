@@ -128,6 +128,13 @@ let
       runHook postInstall
     '';
   };
+
+  # agent-device calls xcodebuild by name. This one changes a single call,
+  # the start of agent-device's runner on a real device, and hands every
+  # other one to the real xcodebuild. The file says why. It is not in
+  # home.packages: only agent-device's daemon finds it, see below.
+  agent-device-xcodebuild = pkgs.writeScriptBin "xcodebuild"
+    (builtins.readFile ./agent-device-xcodebuild.sh);
 in
 {
   # T3 on dellserver drives the iPads here through agent-device, which signs
@@ -140,6 +147,11 @@ in
   # them the panel shows no live view of a real device.
   home.sessionVariables.T3CODE_IOS_DEVICE_CAPTURE = "${simlock-device-capture}/bin/simlock-device-capture";
   home.sessionVariables.T3CODE_IOS_DEVICE_INPUT = "${ios-mirror}/lib/ios-mirror.node";
+
+  # T3 puts this folder first on PATH for agent-device's daemon and for
+  # nothing else (nixos/dellserver/t3code-agent-device-path.patch), so
+  # every other xcodebuild call on this Mac stays Apple's.
+  home.sessionVariables.T3CODE_AGENT_DEVICE_PATH = "${agent-device-xcodebuild}/bin";
 
   home.packages = with pkgs; [
     ios-keychain

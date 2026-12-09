@@ -176,6 +176,11 @@ let
   # it is not started. Rotate in the panel turns the device with devicectl.
   # There is no keyboard or hardware button. Delete it
   # together with the patch above.
+  # TEMP(flake-update): on an ssh host agent-device's daemon gets the folder
+  # in T3CODE_AGENT_DEVICE_PATH first on its PATH. home-manager/nixbook/ios.nix
+  # puts a wrapper around xcodebuild there, which only the daemon should
+  # see. Delete it once agent-device starts its runner on a real device
+  # without installing it again, and delete the wrapper with it.
   t3codeUnwrapped = t3codeNewest.unwrapped.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
       ./t3code-unreadable-checks.patch
@@ -185,6 +190,7 @@ let
       ./t3code-pr-multi-repo.patch
       ./t3code-real-ios-devices.patch
       ./t3code-real-ios-live-view.patch
+      ./t3code-agent-device-path.patch
     ];
   });
   t3codeBase = t3codeNewest.override {
