@@ -1,0 +1,11 @@
+--- a/apps/server/src/device/sshDeviceScript.ts
++++ b/apps/server/src/device/sshDeviceScript.ts
+@@ -268,6 +268,8 @@
+     fs.rmSync(daemonFile, { force: true });
+     const env = { ...process.env, AGENT_DEVICE_STATE_DIR: state, AGENT_DEVICE_DAEMON_SERVER_MODE: 'http', AGENT_DEVICE_DAEMON_IDLE_TIMEOUT_MS: '0', AGENT_DEVICE_NO_UPDATE_NOTIFIER: '1' };
+     delete env.AGENT_DEVICE_DAEMON_BASE_URL; delete env.AGENT_DEVICE_DAEMON_AUTH_TOKEN; delete env.AGENT_DEVICE_CONFIG;
++    // Programs only the daemon should find before the system's, such as a wrapper around xcodebuild.
++    if (process.env.T3CODE_AGENT_DEVICE_PATH) env.PATH = process.env.T3CODE_AGENT_DEVICE_PATH + path.delimiter + (env.PATH || '');
+     run(process.execPath, [agentEntry, 'devices', '--json'], { env });
+     daemon = read(daemonFile);
+   }
