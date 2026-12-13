@@ -5,10 +5,7 @@
     commitlint
     eslint_d
     golangci-lint
-    # TEMP(flake-update): hadolint does not build in nixpkgs 78cc855
-    # (2026-11-27) or master, its Haskell dependencies spdx and
-    # language-docker fail.
-    # hadolint
+    hadolint
     html-tidy
     luajitPackages.luacheck
     markdownlint-cli
