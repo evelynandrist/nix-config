@@ -131,8 +131,9 @@ let
       A tracked file changed on the Mac (pod install, Xcode) blocks the next
       sync and reframe --run: mac run git checkout -- .
 
-      LFS files arrive as pointers. docking-station-ios-app: copy the
-      extracted SDK from Evelyn's checkout, then bootstrap skips the zip:
+      LFS files arrive as pointers. docking-station-ios-app and walter-coach:
+      copy the extracted SDK from Evelyn's Dock checkout, then bootstrap
+      skips the zip:
         mac run sh -c '/bin/cp -c -R ~/repos/docking-station-ios-app/insta360-camera-x4-ios-sdk/iOS_v1.10.4 insta360-camera-x4-ios-sdk/'
 
       reframe: pass --no-open, reach videos through a symlink inside the
