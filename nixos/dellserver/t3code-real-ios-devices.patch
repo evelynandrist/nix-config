@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/device/DeviceHubOperations.ts b/apps/server/src/device/DeviceHubOperations.ts
-index 8628005..82c76b3 100644
+index cf5a7bdf..39e60b69 100644
 --- a/apps/server/src/device/DeviceHubOperations.ts
 +++ b/apps/server/src/device/DeviceHubOperations.ts
-@@ -46,6 +46,40 @@ const runsOnXcode26Runtime = (version: string) => Number(/^iOS (\d+)/.exec(versi
+@@ -50,6 +50,40 @@ const runsOnXcode26Runtime = (version: string) => Number(/^iOS (\d+)/.exec(versi
  const DEFAULT_DISPLAY_SCREENSHOT = `f=$(mktemp -t t3-screenshot) || exit 1
  trap 'rm -f "$f"' 0
  xcrun simctl io "$1" screenshot --type=png "$f" >/dev/null && base64 -i "$f"`;
@@ -43,7 +43,7 @@ index 8628005..82c76b3 100644
  
  const HubDevice = Schema.Struct({
    id: Schema.String,
-@@ -200,6 +234,42 @@ export const makeDeviceHubOperations = (options: {
+@@ -204,6 +238,42 @@ export const makeDeviceHubOperations = (options: {
      );
    });
  
@@ -86,7 +86,7 @@ index 8628005..82c76b3 100644
    const list: DeviceOperations["list"] = Effect.gen(function* () {
      const listed = yield* fetchJson(
        HttpClientRequest.get(`${origin}/api/devices`),
-@@ -221,6 +291,7 @@ export const makeDeviceHubOperations = (options: {
+@@ -225,6 +295,7 @@ export const makeDeviceHubOperations = (options: {
      }
      const hubList = listed.value;
      const devices: Array<HostDevice> = [...hubList.simulators, ...hubList.emulators];
@@ -94,7 +94,7 @@ index 8628005..82c76b3 100644
      const androidAvailable = yield* options.platformAvailable("android");
      const avdsAvailable =
        androidAvailable && (yield* options.avdsAvailable ?? Effect.succeed(true));
-@@ -523,12 +594,14 @@ export const makeDeviceHubOperations = (options: {
+@@ -570,12 +641,14 @@ export const makeDeviceHubOperations = (options: {
    });
  
    const attach: DeviceOperations["attach"] = (device) =>
@@ -111,10 +111,10 @@ index 8628005..82c76b3 100644
          postJson(path, body, "shutdown").pipe(
            Effect.flatMap((request) => hubJson(request, HubActionResult, "shutdown", timeout)),
 diff --git a/apps/server/src/mcp/toolkits/device/handlers.ts b/apps/server/src/mcp/toolkits/device/handlers.ts
-index be55af0..3f41b8b 100644
+index 55fedc73..7c1585ef 100644
 --- a/apps/server/src/mcp/toolkits/device/handlers.ts
 +++ b/apps/server/src/mcp/toolkits/device/handlers.ts
-@@ -56,9 +56,11 @@ function agentDeviceQuickStart(
+@@ -67,9 +67,11 @@ function agentDeviceQuickStart(
            .join(" ")
        : host?.kind === "eas"
          ? "This is an Expo Simulators session in the cloud. It bills the Expo account per minute until it stops, so call device_close with shutdown: true when you are done. It starts with no apps installed: install-from-source <url> installs a build from a URL (iOS needs a .tar.gz containing a .app), and install uploads one from this machine."
@@ -129,7 +129,7 @@ index be55af0..3f41b8b 100644
    return [
      `The user is watching ${device.name} (${device.version}) in the Device panel.`,
      target === ""
-@@ -414,6 +416,15 @@ const handlers = {
+@@ -445,6 +447,15 @@ const handlers = {
                : `Device ${input.deviceId} is not open in this thread. Call device_open first.`,
          });
        }
@@ -146,15 +146,15 @@ index be55af0..3f41b8b 100644
        return {
          device: shot.device,
 diff --git a/apps/web/src/components/device/DeviceWorkspace.tsx b/apps/web/src/components/device/DeviceWorkspace.tsx
-index 6905085..277416d 100644
+index fb5492f0..05c0be03 100644
 --- a/apps/web/src/components/device/DeviceWorkspace.tsx
 +++ b/apps/web/src/components/device/DeviceWorkspace.tsx
 @@ -2,14 +2,16 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
- import { m } from "~/i18n/messages";
+ 
  import * as Schema from "effect/Schema";
  import type { DeviceHostSummary, DeviceSummary, EnvironmentId } from "@t3tools/contracts";
--import { useGT } from "gt-react";
-+import { T, useGT } from "gt-react";
+-import { useMessages, useGT } from "gt-react";
++import { T, useMessages, useGT } from "gt-react";
  import { useRef, useState } from "react";
  import {
    captureDeviceScreenshot,
@@ -167,7 +167,7 @@ index 6905085..277416d 100644
  import { DeviceStreamView } from "./DeviceStreamView";
  import { DeviceToolsPanel } from "./DeviceToolsPanel";
  import { useDeviceControls } from "./useDeviceControls";
-@@ -39,10 +41,12 @@ export function DeviceWorkspace(props: {
+@@ -40,10 +42,12 @@ export function DeviceWorkspace(props: {
    const access = useDeviceHubAccess(props.environmentId, props.device.hostId);
    // Settings and tools run commands on the device's own machine, which Expo and Simlock do not expose.
    const runsHostCommands = props.hostKind === "local" || props.hostKind === "ssh";
@@ -181,7 +181,7 @@ index 6905085..277416d 100644
    });
    const saveScreenshot = () => {
      if (!access || capturing.current || !props.visible) return;
-@@ -77,6 +81,20 @@ export function DeviceWorkspace(props: {
+@@ -78,6 +82,20 @@ export function DeviceWorkspace(props: {
          setScreenshotPending(false);
        });
    };
