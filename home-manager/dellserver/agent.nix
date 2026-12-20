@@ -163,6 +163,14 @@ let
     };
     text = builtins.readFile ./rice-vm.sh;
   };
+
+  # `serve` — servers that outlive an agent's turn, as systemd user units
+  # (serve.sh says why).
+  serve = pkgs.writeShellApplication {
+    name = "serve";
+    runtimeInputs = with pkgs; [ systemd iproute2 git coreutils gnused gnugrep ];
+    text = builtins.readFile ./serve.sh;
+  };
 in {
   imports = [ ../common/zsh.nix ];
 
@@ -170,8 +178,28 @@ in {
   home.homeDirectory = "/home/agent";
   home.stateVersion = "26.11";
 
-  # jq: reading GitHub API replies (.claude/skills/deploy)
-  home.packages = [ mac riceVm pkgs.jq ];
+  # jq: reading GitHub API replies (.claude/skills/deploy). The rest are
+  # tools agents reached for and found missing: python3 in 193 threads of a
+  # month, then strings, ffprobe, unzip, sqlite3.
+  home.packages = [
+    mac riceVm serve pkgs.jq
+    (pkgs.python3.withPackages (ps: [ ps.numpy ]))
+    pkgs.binutils pkgs.ffmpeg pkgs.unzip pkgs.sqlite
+  ];
+
+  # Agents' commands run in bash (CLAUDE_CODE_SHELL, nixos/dellserver/agent.nix).
+  # Claude Code copies the functions of ~/.bashrc into every command, but only
+  # those above its interactive guard: bashrcExtra, not initExtra.
+  # -A leaves out pgrep's own ancestors. Without it, `pgrep -f X` and
+  # `pkill -f X` match the agent's own shell, whose command line holds X:
+  # checks always said "running", waits never ended, pkill killed itself.
+  programs.bash = {
+    enable = true;
+    bashrcExtra = ''
+      pgrep() { command pgrep -A "$@"; }
+      pkill() { command pkill -A "$@"; }
+    '';
+  };
 
   # Read by every Claude session of this user, in every repo. Only what a
   # session cannot see for itself and would otherwise learn by failing;
@@ -194,9 +222,17 @@ in {
       exact command.
     - iOS and macOS builds run on the Mac: `mac` prints the help. Only `~/t3`
       there is yours.
-    - Run a dev server Evelyn should open on a free port from ${toString tunnelPorts.first}
-      to ${toString tunnelPorts.last}: her laptop forwards those, so she opens
-      http://localhost:<port>. Other ports do not reach her.
+    - Run a dev server Evelyn should open with `serve` (it prints the help),
+      on a free port from ${toString tunnelPorts.first} to ${toString tunnelPorts.last}: her laptop forwards those, so
+      she opens http://localhost:<port>. Other ports do not reach her. A
+      server you start yourself, even with `setsid` or `nohup`, dies with your
+      turn or after 2 h. Stop it with `serve stop` when its work is done.
+    - A tool that is missing: `nix shell nixpkgs#<package> -c <command>`.
+    - `pgrep` and `pkill` here add `-A`, so they skip your own shell. On other
+      hosts, add `-A` yourself.
+    - Wait for a job's exit, not for a process name or a guessed text: run the
+      job itself in the background, or wait on its PID or an exit-code file.
+      Give a poll on UI or log text a deadline, then look.
   '';
 
   programs.git = {

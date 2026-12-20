@@ -314,6 +314,10 @@ in {
       HOME = home;
       # T3's terminal; systemd does not set SHELL for system services
       SHELL = "${pkgs.zsh}/bin/zsh";
+      # The agents' own commands run in bash. In zsh a glob that matches
+      # nothing (grep --include=*.cs) skips the whole command and the line
+      # still exits 0: 377 silently wrong results in 171 threads of a month.
+      CLAUDE_CODE_SHELL = "${pkgs.bashInteractive}/bin/bash";
       T3CODE_TELEMETRY_ENABLED = "false";
       # The agent's own Docker. Only this variable: with XDG_RUNTIME_DIR
       # T3 would wrap agents in scopes again (see above).
