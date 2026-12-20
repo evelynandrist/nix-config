@@ -14,9 +14,17 @@
 # No Ethernet port: Wi-Fi through NetworkManager, its connections persisted
 # (../common/impermanence.nix). A USB adapter (RTL8156, r8152) needs nothing.
 #
+# At home the host is 192.168.1.128 (../common/lan-hosts.nix), set on the
+# host itself, not by the router: a reservation added while the laptop
+# still had a dynamic lease didn't take. The address is in the profile for
+# any cable (below) and in the home Wi-Fi profiles, which live in /persist
+# because they hold the passwords. The router keeps .128 out of its pool
+# with a reservation (Static DHCP) for the Wi-Fi card. Other networks get
+# their address by DHCP. Cable and Wi-Fi are never up together
+# (../common/wifi-fallback.nix).
+#
 # Not yet: the backup to cranium (needs backup/precisionserver/* in the
-# secrets and a login on the rest-server), and an address in
-# ../common/lan-hosts.nix.
+# secrets and a login on the rest-server).
 {
   inputs,
   outputs,
@@ -30,6 +38,7 @@
     ../common/lan-hosts.nix
     ../common/hardening.nix
     ../common/agent-access.nix
+    ../common/wifi-fallback.nix
 
     ./hardware-configuration.nix
     ./userconfig.nix
@@ -39,6 +48,20 @@
   networking.hostName = "precisionserver";
 
   networking.networkmanager.enable = true;
+
+  # Any cable; there is only ever one, at home.
+  networking.networkmanager.ensureProfiles.profiles.cable = {
+    connection = {
+      id = "cable";
+      type = "ethernet";
+    };
+    ipv4 = {
+      method = "manual";
+      address1 = "192.168.1.128/24,192.168.1.1";
+      dns = "192.168.1.1;";
+    };
+    ipv6.method = "auto";
+  };
 
   # Stock kernel instead of zen (set in the common config): the nvidia
   # module is built and cached for it.
