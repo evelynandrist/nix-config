@@ -54,8 +54,8 @@
   # module is built and cached for it
   boot.kernelPackages = lib.mkForce pkgs.linuxPackages;
 
-  # A laptop used as a server: it runs with the lid closed, and the screen
-  # goes dark after a minute when someone does open it.
+  # A laptop used as a server: closing the lid does nothing, so it runs open
+  # or closed, and the screen goes dark after a minute when nobody uses it.
   services.logind.settings.Login = {
     HandleLidSwitch = "ignore";
     HandleLidSwitchExternalPower = "ignore";
