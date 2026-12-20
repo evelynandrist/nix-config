@@ -1,0 +1,103 @@
+# precisionserver: a used Dell Precision 5760 (i7-11850H, 32 GB, RTX A2000
+# Mobile) for the homelab. For now the base of dellserver without its
+# services; T3 Code and related work will probably move here later.
+#
+# Firmware password unknown and Secure Boot on: how it boots anyway is in
+# secureboot.nix.
+#
+# NixOS is on the Kioxia NVMe (the faster of the two), with the same btrfs
+# layout and impermanence as the other hosts (README, pre-install.sh). It
+# was installed on the Samsung NVMe first, while the previous owner's
+# Windows on the Kioxia was still the way back, then moved over with
+# `btrfs replace`. The Samsung only holds the old boot partition, label
+# `oldboot`, as a fallback entry; it finds the system by label.
+#
+# No Ethernet port: Wi-Fi through NetworkManager, its connections persisted
+# (../common/impermanence.nix). A USB adapter (RTL8156, r8152) needs nothing.
+#
+# At home the host is 192.168.1.128 (../common/lan-hosts.nix), set on the
+# host itself, not by the router: a reservation added while the laptop
+# still had a dynamic lease didn't take. The address is in the profile for
+# any cable (below) and in the home Wi-Fi profiles, which live in /persist
+# because they hold the passwords. The router keeps .128 out of its pool
+# with a reservation (Static DHCP) for the Wi-Fi card. Other networks get
+# their address by DHCP. Cable and Wi-Fi are never up together
+# (../common/wifi-fallback.nix).
+#
+# Not yet: the backup to cranium (needs backup/precisionserver/* in the
+# secrets and a login on the rest-server).
+{
+  inputs,
+  outputs,
+  lib,
+  config,
+  pkgs,
+  ...
+}: {
+  imports = [
+    ../common/configuration.nix
+    ../common/lan-hosts.nix
+    ../common/hardening.nix
+    ../common/agent-access.nix
+    ../common/wifi-fallback.nix
+
+    ./hardware-configuration.nix
+    ./userconfig.nix
+    ./secureboot.nix
+    ./wifi-roam.nix
+  ];
+
+  networking.hostName = "precisionserver";
+
+  networking.networkmanager.enable = true;
+
+  # Any cable; there is only ever one, at home.
+  networking.networkmanager.ensureProfiles.profiles.cable = {
+    connection = {
+      id = "cable";
+      type = "ethernet";
+    };
+    ipv4 = {
+      method = "manual";
+      address1 = "192.168.1.128/24,192.168.1.1";
+      dns = "192.168.1.1;";
+    };
+    ipv6.method = "auto";
+  };
+
+  # Stock kernel instead of zen (set in the common config): the nvidia
+  # module is built and cached for it.
+  boot.kernelPackages = lib.mkForce pkgs.linuxPackages;
+
+  # A laptop used as a server: closing the lid does nothing, so it runs open
+  # or closed, and the screen goes dark after a minute when nobody uses it.
+  services.logind.settings.Login = {
+    HandleLidSwitch = "ignore";
+    HandleLidSwitchExternalPower = "ignore";
+    HandleLidSwitchDocked = "ignore";
+  };
+  boot.kernelParams = [ "consoleblank=60" ];
+
+  # RTX A2000 Mobile (Ampere), used without a display; the Intel GPU drives
+  # the panel. No PRIME offload for now, so the card doesn't power down
+  # when idle. There is no X server; this option is still what turns the
+  # driver on.
+  services.xserver.videoDrivers = [ "nvidia" ];
+  hardware.graphics.enable = true;
+  hardware.nvidia.open = true;
+
+  home-manager = {
+    extraSpecialArgs = { inherit inputs outputs; };
+    users.${config.userConfig.username} = import ../../home-manager/precisionserver/home.nix;
+  };
+
+  users.users.${config.userConfig.username}.extraGroups = [ "networkmanager" "wheel" ];
+
+  # allow deploying from other machines (nh os switch --target-host), wheel can sudo anyway
+  nix.settings.trusted-users = [ "root" "@wheel" ];
+
+  networking.firewall = {
+    allowedTCPPorts = [ 22 ];
+    allowedUDPPorts = [ ];
+  };
+}

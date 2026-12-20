@@ -18,6 +18,7 @@ let
     anycubic = "192.168.1.120";
     nixbook = "192.168.1.131";
     packardserver = "192.168.1.170";
+    precisionserver = "192.168.1.128";
   };
   # Old names that still point at a machine. The NAS ran TrueNAS under the
   # name truenas, which things outside this repo may still use.
