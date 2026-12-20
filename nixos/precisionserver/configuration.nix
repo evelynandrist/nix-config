@@ -43,6 +43,7 @@
     ./hardware-configuration.nix
     ./userconfig.nix
     ./secureboot.nix
+    ./wifi-roam.nix
   ];
 
   networking.hostName = "precisionserver";
