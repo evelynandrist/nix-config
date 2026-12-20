@@ -1,0 +1,78 @@
+# precisionserver: a used Dell Precision 5760 (i7-11850H, 32 GB, RTX A2000
+# Mobile) for the homelab. For now the base of dellserver without its
+# services; T3 Code and related work will probably move here later.
+#
+# Firmware password unknown and Secure Boot on: how it boots anyway is in
+# secureboot.nix.
+#
+# NixOS is on the Samsung NVMe, with the same btrfs layout and impermanence
+# as the other hosts (README, pre-install.sh). The Kioxia NVMe still holds
+# the previous owner's Windows (BitLocker), kept as the way back until
+# NixOS has proven it boots; Windows recovery's "Use a device" is the only
+# way to boot a USB stick without the firmware password.
+#
+# No Ethernet port: Wi-Fi through NetworkManager, its connections persisted
+# (../common/impermanence.nix). A USB adapter (RTL8156, r8152) needs nothing.
+#
+# Not yet: the backup to cranium (needs backup/precisionserver/* in the
+# secrets and a login on the rest-server), and an address in
+# ../common/lan-hosts.nix.
+{
+  inputs,
+  outputs,
+  lib,
+  config,
+  pkgs,
+  ...
+}: {
+  imports = [
+    ../common/configuration.nix
+    ../common/lan-hosts.nix
+    ../common/hardening.nix
+    ../common/agent-access.nix
+
+    ./hardware-configuration.nix
+    ./userconfig.nix
+    ./secureboot.nix
+  ];
+
+  networking.hostName = "precisionserver";
+
+  networking.networkmanager.enable = true;
+
+  # Stock kernel instead of zen (set in the common config): the nvidia
+  # module is built and cached for it.
+  boot.kernelPackages = lib.mkForce pkgs.linuxPackages;
+
+  # A laptop used as a server: it runs with the lid closed, and the screen
+  # goes dark after a minute when someone does open it.
+  services.logind.settings.Login = {
+    HandleLidSwitch = "ignore";
+    HandleLidSwitchExternalPower = "ignore";
+    HandleLidSwitchDocked = "ignore";
+  };
+  boot.kernelParams = [ "consoleblank=60" ];
+
+  # RTX A2000 Mobile (Ampere), used without a display; the Intel GPU drives
+  # the panel. No PRIME offload for now, so the card doesn't power down
+  # when idle. There is no X server; this option is still what turns the
+  # driver on.
+  services.xserver.videoDrivers = [ "nvidia" ];
+  hardware.graphics.enable = true;
+  hardware.nvidia.open = true;
+
+  home-manager = {
+    extraSpecialArgs = { inherit inputs outputs; };
+    users.${config.userConfig.username} = import ../../home-manager/precisionserver/home.nix;
+  };
+
+  users.users.${config.userConfig.username}.extraGroups = [ "networkmanager" "wheel" ];
+
+  # allow deploying from other machines (nh os switch --target-host), wheel can sudo anyway
+  nix.settings.trusted-users = [ "root" "@wheel" ];
+
+  networking.firewall = {
+    allowedTCPPorts = [ 22 ];
+    allowedUDPPorts = [ ];
+  };
+}

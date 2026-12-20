@@ -17,7 +17,8 @@
 #   sudo systemctl start nixos-upgrade.service
 #     Returns the host to main now.
 #
-# Imported by packardserver, dellserver, cranium and nixserver.
+# Imported by packardserver, dellserver, cranium, precisionserver and
+# nixserver.
 { config, pkgs, ... }:
 let
   repo = "evelynandrist/nix-config";

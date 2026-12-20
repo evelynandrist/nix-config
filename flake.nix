@@ -155,6 +155,13 @@
           ./nixos/dellserver/configuration.nix
         ];
       };
+      # the Dell Precision (nixos/precisionserver/configuration.nix)
+      precisionserver = nixpkgs.lib.nixosSystem {
+        specialArgs = {inherit inputs outputs;};
+        modules = [
+          ./nixos/precisionserver/configuration.nix
+        ];
+      };
       # the NAS (nixos/cranium/configuration.nix)
       cranium = nixpkgs.lib.nixosSystem {
         specialArgs = {inherit inputs outputs;};
