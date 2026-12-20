@@ -183,7 +183,7 @@ index 00000000..92af41ac
 +server.listen(Number(port), '127.0.0.1');
 +`;
 diff --git a/apps/server/src/device/sshDeviceScript.ts b/apps/server/src/device/sshDeviceScript.ts
-index a7c025aa..bb625629 100644
+index 09daac79..6cd92992 100644
 --- a/apps/server/src/device/sshDeviceScript.ts
 +++ b/apps/server/src/device/sshDeviceScript.ts
 @@ -1,5 +1,6 @@
@@ -201,7 +201,7 @@ index a7c025aa..bb625629 100644
  ` +
    deviceToolMaintenanceScript +
    String.raw`
-@@ -177,8 +179,19 @@ async function install(name, version, entry) {
+@@ -184,8 +186,19 @@ async function install(name, version, entry) {
      const pid = read(daemonFile)?.pid;
      return Number.isSafeInteger(pid) && pid > 0 && !maintenanceAlive(pid);
    };
@@ -219,9 +219,9 @@ index a7c025aa..bb625629 100644
      const hub = read(hubFile);
 +    if (mode === 'stop') stopLive();
      if (mode === 'stop' && hub && hub.owner === owner) {
-       stopHub(hub);
+       await stopHub(hub);
        fs.rmSync(hubFile, { force: true });
-@@ -262,10 +275,24 @@ async function install(name, version, entry) {
+@@ -270,10 +283,24 @@ async function install(name, version, entry) {
    write(agentFile, { entryPath: agentEntry });
    agentResult = { daemonPort: daemon.httpPort, token: daemon.token, entryPath: agentEntry };
    }
@@ -248,10 +248,10 @@ index a7c025aa..bb625629 100644
    } finally { releaseHost(); }
  })().catch(error => { console.error(error.message); process.exitCode = 1; });
 diff --git a/apps/server/src/mcp/toolkits/device/handlers.ts b/apps/server/src/mcp/toolkits/device/handlers.ts
-index 3f41b8b6..7f0fc909 100644
+index 7c1585ef..469ad145 100644
 --- a/apps/server/src/mcp/toolkits/device/handlers.ts
 +++ b/apps/server/src/mcp/toolkits/device/handlers.ts
-@@ -57,7 +57,7 @@ function agentDeviceQuickStart(
+@@ -68,7 +68,7 @@ function agentDeviceQuickStart(
        : host?.kind === "eas"
          ? "This is an Expo Simulators session in the cloud. It bills the Expo account per minute until it stops, so call device_close with shutdown: true when you are done. It starts with no apps installed: install-from-source <url> installs a build from a URL (iOS needs a .tar.gz containing a .app), and install uploads one from this machine."
          : device.physical && device.platform === "ios"
@@ -260,7 +260,7 @@ index 3f41b8b6..7f0fc909 100644
            : device.platform === "ios"
              ? "First use builds an XCTest runner and can take a couple of minutes; later commands are fast."
              : "The Android snapshot helper installs itself on first use.";
-@@ -416,10 +416,15 @@ const handlers = {
+@@ -447,10 +447,15 @@ const handlers = {
                : `Device ${input.deviceId} is not open in this thread. Call device_open first.`,
          });
        }
@@ -279,10 +279,10 @@ index 3f41b8b6..7f0fc909 100644
            reason:
              "device_screenshot cannot capture a real iOS device. Run the agent-device command from device_open with screenshot <path>, then read the file.",
 diff --git a/apps/web/src/components/device/DeviceStreamView.tsx b/apps/web/src/components/device/DeviceStreamView.tsx
-index 6b7a9ac6..fa95cb5c 100644
+index 9858affd..c663247f 100644
 --- a/apps/web/src/components/device/DeviceStreamView.tsx
 +++ b/apps/web/src/components/device/DeviceStreamView.tsx
-@@ -50,7 +50,21 @@ function screenAspect(platform: DevicePlatform, screen: DeviceScreenSize | null)
+@@ -52,7 +52,21 @@ function screenAspect(platform: DevicePlatform, screen: DeviceScreenSize | null)
  
  // serve-sim sends raw portrait framebuffers even when iOS reports landscape; rotate the display.
  function screenRotation(platform: DevicePlatform, screen: DeviceScreenSize | null): number {
@@ -306,15 +306,15 @@ index 6b7a9ac6..fa95cb5c 100644
      case "landscape_left":
        return 90;
 diff --git a/apps/web/src/components/device/DeviceWorkspace.tsx b/apps/web/src/components/device/DeviceWorkspace.tsx
-index 277416d7..08f12341 100644
+index 05c0be03..562529a1 100644
 --- a/apps/web/src/components/device/DeviceWorkspace.tsx
 +++ b/apps/web/src/components/device/DeviceWorkspace.tsx
 @@ -2,16 +2,14 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
- import { m } from "~/i18n/messages";
+ 
  import * as Schema from "effect/Schema";
  import type { DeviceHostSummary, DeviceSummary, EnvironmentId } from "@t3tools/contracts";
--import { T, useGT } from "gt-react";
-+import { useGT } from "gt-react";
+-import { T, useMessages, useGT } from "gt-react";
++import { useMessages, useGT } from "gt-react";
  import { useRef, useState } from "react";
  import {
    captureDeviceScreenshot,
@@ -327,7 +327,7 @@ index 277416d7..08f12341 100644
  import { DeviceStreamView } from "./DeviceStreamView";
  import { DeviceToolsPanel } from "./DeviceToolsPanel";
  import { useDeviceControls } from "./useDeviceControls";
-@@ -41,8 +39,9 @@ export function DeviceWorkspace(props: {
+@@ -42,8 +40,9 @@ export function DeviceWorkspace(props: {
    const access = useDeviceHubAccess(props.environmentId, props.device.hostId);
    // Settings and tools run commands on the device's own machine, which Expo and Simlock do not expose.
    const runsHostCommands = props.hostKind === "local" || props.hostKind === "ssh";
@@ -339,7 +339,7 @@ index 277416d7..08f12341 100644
    const controls = useDeviceControls({
      ...props,
      access,
-@@ -81,20 +80,6 @@ export function DeviceWorkspace(props: {
+@@ -82,20 +81,6 @@ export function DeviceWorkspace(props: {
          setScreenshotPending(false);
        });
    };
@@ -360,7 +360,7 @@ index 277416d7..08f12341 100644
    return (
      <>
        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-@@ -112,7 +97,7 @@ export function DeviceWorkspace(props: {
+@@ -113,7 +98,7 @@ export function DeviceWorkspace(props: {
              deviceId={props.device.id}
              hostId={props.device.hostId}
              visible={props.visible}
@@ -370,10 +370,10 @@ index 277416d7..08f12341 100644
              allowPhoneView
              renderControls={(view) => (
 diff --git a/apps/web/src/components/preview/ThreadPreviewMiniPlayer.tsx b/apps/web/src/components/preview/ThreadPreviewMiniPlayer.tsx
-index 08e76fcf..4efd622c 100644
+index a72beb41..bd303f4d 100644
 --- a/apps/web/src/components/preview/ThreadPreviewMiniPlayer.tsx
 +++ b/apps/web/src/components/preview/ThreadPreviewMiniPlayer.tsx
-@@ -421,7 +421,9 @@ function DeviceMiniPlayer({
+@@ -331,7 +331,9 @@ function DeviceMiniPlayer({
              deviceDescription={`${hostLabel} · ${device?.version ?? source.platform}`}
              visible
              viewId={viewId}
@@ -427,7 +427,7 @@ index af45745f..f5d6e1ee 100644
      ) {
        if (resized) {
 diff --git a/packages/client-runtime/src/device/stream.ts b/packages/client-runtime/src/device/stream.ts
-index db9bc5b6..29099193 100644
+index bde163cd..c1daf973 100644
 --- a/packages/client-runtime/src/device/stream.ts
 +++ b/packages/client-runtime/src/device/stream.ts
 @@ -21,6 +21,8 @@ export interface DeviceScreenSize {
@@ -449,7 +449,7 @@ index db9bc5b6..29099193 100644
    supportsHingeAngle: Schema.optionalKey(Schema.Boolean),
    supportsPhysicalOrientation: Schema.optionalKey(Schema.Boolean),
    hingeAngle: Schema.optionalKey(
-@@ -1214,7 +1219,11 @@ export function createDeviceStreamClient(
+@@ -1223,7 +1228,11 @@ export function createDeviceStreamClient(
                iosInputUnavailable ? resolve(msg("Simulator input is unavailable")) : undefined,
              );
              const previous = screen;
@@ -462,7 +462,7 @@ index db9bc5b6..29099193 100644
              if (screen.hingePose && screen.hingePose !== previous?.hingePose)
                rotationCursor = screen.hingePose === "laptop" ? "landscape_left" : "portrait";
              else if (screen.orientation !== previous?.orientation)
-@@ -1428,6 +1437,17 @@ export function createDeviceStreamClient(
+@@ -1439,6 +1448,17 @@ export function createDeviceStreamClient(
    const rawPoint = (x: number, y: number) => {
      // serve-sim streams the raw framebuffer; rotated devices need input
      // remapped into that raw space.

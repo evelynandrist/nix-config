@@ -1,8 +1,8 @@
 diff --git a/apps/server/src/mcp/toolkits/pullRequests/handlers.ts b/apps/server/src/mcp/toolkits/pullRequests/handlers.ts
-index 3679c13..f9fd4d2 100644
+index 524b2e58..61dd5390 100644
 --- a/apps/server/src/mcp/toolkits/pullRequests/handlers.ts
 +++ b/apps/server/src/mcp/toolkits/pullRequests/handlers.ts
-@@ -434,6 +434,7 @@ const make = Effect.gen(function* () {
+@@ -502,6 +502,7 @@ const make = Effect.gen(function* () {
    const pullRequestCwd = Effect.fn("PullRequestsToolkit.pullRequestCwd")(function* (
      thread: OrchestrationV2ThreadShell,
      project: OrchestrationProjectShell,
@@ -10,14 +10,15 @@ index 3679c13..f9fd4d2 100644
    ) {
      const own = thread.worktreePath ?? project.workspaceRoot;
      if (project.repositoryIdentity != null) return own;
-@@ -447,10 +448,13 @@ const make = Effect.gen(function* () {
-       .pipe(Effect.mapError(forgeFailure));
+@@ -524,11 +525,14 @@ const make = Effect.gen(function* () {
+       );
      const repositories = folders.filter((folder) => folder.isGitRepository);
      if (repositories.length <= 1) return repositories[0]?.path ?? own;
 +    // Several repositories often share one branch name, so `head` cannot pick: the caller names it.
 +    const named = repositories.find((folder) => folder.name === repository);
 +    if (named !== undefined) return named.path;
      return yield* new PullRequestForgeError({
+       local: "several-repositories",
        detail: `This project's folder is not a repository and holds several (${repositories
          .map((folder) => folder.name)
 -        .join(", ")}), so pull_request_create cannot tell which one to open a PR from.`,
@@ -25,29 +26,29 @@ index 3679c13..f9fd4d2 100644
      });
    });
  
-@@ -684,12 +688,16 @@ const make = Effect.gen(function* () {
-       project.repositoryIdentity == null
-         ? undefined
-         : (sourceControlDefinitions.repositorySelector(project.repositoryIdentity) ?? undefined);
+@@ -794,12 +798,16 @@ const make = Effect.gen(function* () {
+         : matchedLinks.length === 1
+           ? matchedLinks[0]
+           : undefined;
 +    // A project whose folder is no repository has no host to build a URL from, so the caller's
 +    // URL names the PR there.
      const named =
--      input.number !== undefined
--        ? { number: input.number, repository: input.repository ?? branchRepository }
--        : branchPullRequest === null
--          ? null
--          : { number: branchPullRequest.number, repository: branchPullRequest.repository };
+-      known != null
+-        ? { url: known.url, repository: known.repository, number: known.number }
+-        : input.number !== undefined
+-          ? { number: input.number, repository: targetRepository }
+-          : null;
 +      input.url !== undefined
 +        ? { url: input.url }
-+        : input.number !== undefined
-+          ? { number: input.number, repository: input.repository ?? branchRepository }
-+          : branchPullRequest === null
-+            ? null
-+            : { number: branchPullRequest.number, repository: branchPullRequest.repository };
++        : known != null
++          ? { url: known.url, repository: known.repository, number: known.number }
++          : input.number !== undefined
++            ? { number: input.number, repository: targetRepository }
++            : null;
      if (named === null) return yield* new PullRequestBranchHasNoneError();
      const target = yield* resolveTarget(named, project);
      const ref: PullRequestRef = {
-@@ -698,7 +706,12 @@ const make = Effect.gen(function* () {
+@@ -808,7 +816,12 @@ const make = Effect.gen(function* () {
        repository: target.repository,
        number: target.number,
      };
@@ -61,7 +62,7 @@ index 3679c13..f9fd4d2 100644
        // Not synced yet, so only the host knows which branch it was opened from.
        const summary = yield* pullRequests.summary(ref).pipe(Effect.mapError(forgeFailure));
        if (summary.headBranch !== thread.branch) return yield* new PullRequestBranchHasNoneError();
-@@ -1216,7 +1229,7 @@ const make = Effect.gen(function* () {
+@@ -1392,7 +1405,7 @@ const make = Effect.gen(function* () {
          if (project === undefined) {
            return yield* new PullRequestProjectNotFoundError({ repository: "" });
          }
@@ -71,12 +72,12 @@ index 3679c13..f9fd4d2 100644
            pushHooks?: Parameters<
              GitManager.GitManager["Service"]["createPullRequest"]
 diff --git a/apps/server/src/mcp/toolkits/pullRequests/tools.ts b/apps/server/src/mcp/toolkits/pullRequests/tools.ts
-index c199f62..0956d76 100644
+index ab6507a9..33dc533a 100644
 --- a/apps/server/src/mcp/toolkits/pullRequests/tools.ts
 +++ b/apps/server/src/mcp/toolkits/pullRequests/tools.ts
-@@ -522,6 +522,9 @@ export const ThreadPullRequestInput = Schema.Struct({
+@@ -585,6 +585,9 @@ export const ThreadPullRequestInput = Schema.Struct({
    environmentId: OrchestratorMcpEnvironmentTarget,
-   number: Schema.optional(PositiveInt.annotate({ description: "Default: the branch's PR." })),
+   number: Schema.optional(PositiveInt.annotate({ description: "Default: branch PR." })),
    repository: Schema.optional(TrimmedNonEmptyString),
 +  url: Schema.optional(
 +    TrimmedNonEmptyString.annotate({ description: "Instead of `number` and `repository`." }),
@@ -84,7 +85,7 @@ index c199f62..0956d76 100644
  });
  export type ThreadPullRequestInput = typeof ThreadPullRequestInput.Type;
  
-@@ -713,6 +716,11 @@ const CreatePullRequestTool = Tool.make("pull_request_create", {
+@@ -809,6 +812,11 @@ const CreatePullRequestTool = Tool.make("pull_request_create", {
    parameters: Schema.Struct({
      environmentId: OrchestratorMcpEnvironmentTarget,
      head: Schema.optional(TrimmedNonEmptyString),

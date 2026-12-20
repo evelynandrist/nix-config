@@ -124,10 +124,11 @@ let
   uid = 1002;
   home = "/home/agent";
   userdata = "${home}/.t3/userdata";
-  # TEMP(flake-update): t3code 0.1.14 from NixOS/nixpkgs#589125 while
-  # nixpkgs is behind it. The newer of the two wins, so nixpkgs takes over
-  # by itself once a flake update brings 0.1.14 or later. From then on
-  # this and the input nixpkgs-t3code in flake.nix are unused: delete both.
+  # TEMP(flake-update): t3code from NixOS/nixpkgs#589125 while nixpkgs is
+  # behind it. The newer of the two wins, so nixpkgs takes over by itself
+  # once a flake update brings 0.1.17 or later. From then on this, the
+  # 0.1.17 override below and the input nixpkgs-t3code in flake.nix are
+  # unused: delete them.
   t3codePinned = (import inputs.nixpkgs-t3code {
     system = pkgs.stdenv.hostPlatform.system;
     config.allowUnfree = true;
@@ -135,13 +136,11 @@ let
   t3codeNewest =
     if lib.versionOlder pkgs.t3code.version t3codePinned.version
     then t3codePinned else pkgs.t3code;
-  # TEMP(flake-update): a fine-grained token cannot read check runs (GitHub
-  # has no Checks permission for it), and T3 then fails to open any pull
-  # request that has them (pingdotgg/t3code#22966). The patch is
-  # pingdotgg/t3code#22987 without its tests, adapted to 0.1.12: the read
-  # is retried with the overall check state only. Delete this and the patch
-  # file once t3code has the fix; an update the patch no longer applies to
-  # fails the build.
+  # TEMP(flake-update): t3code 0.1.17 on top of the pull request's 0.1.16,
+  # and only on an older t3code. 0.1.17 opens pull requests whose checks a
+  # fine-grained token cannot read (pingdotgg/t3code#22987), so that patch
+  # is gone, and the patches below are rebased on it. Its Rust lockfiles
+  # are the 0.1.16 ones, so only these two hashes change.
   # TEMP(flake-update): Jira with a scoped API token (see the header). The
   # patch looks up the site's cloud id once and sends the API requests to
   # api.atlassian.com/ex/jira/<cloud id>. Delete it once t3code does that
@@ -181,9 +180,18 @@ let
   # puts a wrapper around xcodebuild there, which only the daemon should
   # see. Delete it once agent-device starts its runner on a real device
   # without installing it again, and delete the wrapper with it.
-  t3codeUnwrapped = t3codeNewest.unwrapped.overrideAttrs (old: {
+  t3codeUnwrapped = t3codeNewest.unwrapped.overrideAttrs (old:
+    lib.optionalAttrs (lib.versionOlder old.version "0.1.17") {
+      version = "0.1.17";
+      src = old.src.override {
+        tag = "v0.1.17";
+        hash = "sha256-S9Rq49GulW3bryT66IfT1wvAtw5zswnT8JvfPwgxazM=";
+      };
+      pnpmDeps = old.pnpmDeps.overrideAttrs {
+        outputHash = "sha256-/OnlJ15FHNm53qjSpTW5l8007olKp5cAuJ18dk6VAzI=";
+      };
+    } // {
     patches = (old.patches or [ ]) ++ [
-      ./t3code-unreadable-checks.patch
       ./t3code-jira-scoped-token.patch
       ./t3code-jira-jql-search.patch
       ./t3code-localhost-links.patch
@@ -206,7 +214,7 @@ let
   # upstream bakes into its releases; without it `t3 connect` does not exist
   # and nothing is pushed to the phone. The values are public by design
   # (Clerk publishable key, OAuth client id), copied from the official
-  # linux-x64 release (checked for v0.1.14). Check them again when t3code
+  # linux-x64 release (checked for v0.1.17). Check them again when t3code
   # is updated.
   t3code = pkgs.symlinkJoin {
     name = "t3code-connect-${t3codeBase.version}";
