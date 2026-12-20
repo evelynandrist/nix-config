@@ -30,6 +30,12 @@
 #   efibootmgr -c -d /dev/<disk> -p 1 -L NixOS -l '\EFI\shim\shimx64.efi'
 # Shim is also at the fallback path \EFI\BOOT\BOOTX64.EFI, which the
 # firmware's per-disk entries ("UEFI <disk name>") start, password-free.
+#
+# The firmware's boot menu (F12) asks for the password. To boot a USB
+# stick, pick it from the running system for the next boot only:
+#   sudo efibootmgr                      # the stick's entry, e.g. Boot0006
+#   sudo efibootmgr --bootnext 0006 && sudo reboot
+# The stick has to boot through shim itself (signed with the MOK).
 { config, lib, pkgs, ... }:
 let
   esp = config.boot.loader.efi.efiSysMountPoint;
@@ -102,4 +108,6 @@ in {
     '';
   };
   boot.loader.efi.canTouchEfiVariables = false;
+
+  environment.systemPackages = [ pkgs.efibootmgr ];
 }

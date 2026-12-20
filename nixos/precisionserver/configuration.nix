@@ -5,11 +5,12 @@
 # Firmware password unknown and Secure Boot on: how it boots anyway is in
 # secureboot.nix.
 #
-# NixOS is on the Samsung NVMe, with the same btrfs layout and impermanence
-# as the other hosts (README, pre-install.sh). The Kioxia NVMe still holds
-# the previous owner's Windows (BitLocker), kept as the way back until
-# NixOS has proven it boots; Windows recovery's "Use a device" is the only
-# way to boot a USB stick without the firmware password.
+# NixOS is on the Kioxia NVMe (the faster of the two), with the same btrfs
+# layout and impermanence as the other hosts (README, pre-install.sh). It
+# was installed on the Samsung NVMe first, while the previous owner's
+# Windows on the Kioxia was still the way back, then moved over with
+# `btrfs replace`. The Samsung only holds the old boot partition, label
+# `oldboot`, as a fallback entry; it finds the system by label.
 #
 # No Ethernet port: Wi-Fi through NetworkManager, its connections persisted
 # (../common/impermanence.nix). A USB adapter (RTL8156, r8152) needs nothing.
