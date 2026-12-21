@@ -9,8 +9,7 @@
 # layout and impermanence as the other hosts (README, pre-install.sh). It
 # was installed on the Samsung NVMe first, while the previous owner's
 # Windows on the Kioxia was still the way back, then moved over with
-# `btrfs replace`. The Samsung only holds the old boot partition, label
-# `oldboot`, as a fallback entry; it finds the system by label.
+# `btrfs replace`. The Samsung is now the agent's ~/bulk (below).
 #
 # No Ethernet port: Wi-Fi through NetworkManager, its connections persisted
 # (../common/impermanence.nix). A USB adapter (RTL8156, r8152) needs nothing.
@@ -65,6 +64,20 @@
     };
     ipv6.method = "auto";
   };
+
+  # The Samsung NVMe, measured slightly slower than the Kioxia: room for
+  # the agent's large files that aren't used much. Anything that runs stays
+  # on the Kioxia (the agent's CLAUDE.md says so,
+  # ../../home-manager/dellserver/agent.nix). Its own file system, outside
+  # /persist, so impermanence leaves it alone and the backup skips it.
+  # nofail: without the disk the host still boots. Made once with
+  #   mkfs.btrfs -L bulk /dev/disk/by-id/nvme-SAMSUNG_MZVKV512HAJH-000L1_S2CYNX0H709301
+  fileSystems."/home/agent/bulk" = {
+    device = "/dev/disk/by-label/bulk";
+    fsType = "btrfs";
+    options = [ "compress=zstd" "noatime" "nofail" ];
+  };
+  systemd.tmpfiles.rules = [ "d /home/agent/bulk 0700 agent agent -" ];
 
   # Stock kernel instead of zen (set in the common config): the nvidia
   # module is built and cached for it.
