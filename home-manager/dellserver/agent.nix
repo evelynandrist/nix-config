@@ -233,6 +233,10 @@ in {
     - Wait for a job's exit, not for a process name or a guessed text: run the
       job itself in the background, or wait on its PID or an exit-code file.
       Give a poll on UI or log text a deadline, then look.
+    - On precisionserver, `~/bulk` is a second, slightly slower SSD with
+      about 475 GB, for large files that aren't used much (datasets,
+      archives, old build output). Builds, repos and anything that runs
+      belong in `~`.
   '';
 
   programs.git = {
