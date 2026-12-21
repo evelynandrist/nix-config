@@ -22,9 +22,6 @@
 # with a reservation (Static DHCP) for the Wi-Fi card. Other networks get
 # their address by DHCP. Cable and Wi-Fi are never up together
 # (../common/wifi-fallback.nix).
-#
-# Not yet: the backup to cranium (needs backup/precisionserver/* in the
-# secrets and a login on the rest-server).
 {
   inputs,
   outputs,
@@ -40,6 +37,7 @@
     ../common/agent-access.nix
     ../common/wifi-fallback.nix
     ../common/performance-profile.nix
+    ../common/cranium-backup.nix
 
     ./hardware-configuration.nix
     ./userconfig.nix
@@ -78,6 +76,11 @@
     options = [ "compress=zstd" "noatime" "nofail" ];
   };
   systemd.tmpfiles.rules = [ "d /home/agent/bulk 0700 agent agent -" ];
+
+  # All state lives in /persist (impermanence), including
+  # /persist/secureboot: without that key, a lost disk means enrolling a
+  # new one at the laptop. The repository is encrypted.
+  services.restic.backups.cranium.paths = [ "/persist" ];
 
   # Stock kernel instead of zen (set in the common config): the nvidia
   # module is built and cached for it.
