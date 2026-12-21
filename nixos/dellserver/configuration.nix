@@ -12,6 +12,7 @@
     ../common/cranium-backup.nix
     ../common/hardening.nix
     ../common/agent-access.nix
+    ../common/performance-profile.nix
 
     ./hardware-configuration.nix
 
@@ -68,6 +69,8 @@
   services.xserver.videoDrivers = [ "nvidia" ];
   hardware.graphics.enable = true;
   hardware.nvidia.open = true;
+  # Lets the card take 125 W instead of 115 when the CPU leaves room.
+  hardware.nvidia.dynamicBoost.enable = true;
 
   # Docker with access to the GPU. A container asks for the card with
   # `--device nvidia.com/gpu=all` (not `--gpus all`). Nobody is in the docker

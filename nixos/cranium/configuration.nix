@@ -36,6 +36,7 @@
     ../common/lan-hosts.nix
     ../common/cranium-backup.nix
     ../common/agent-access.nix
+    ../common/performance-profile.nix
 
     ./hardware-configuration.nix
     ./userconfig.nix
