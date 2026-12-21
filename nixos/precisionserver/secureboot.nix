@@ -85,6 +85,9 @@ in {
     # so a kernel signed in place stays signed. Not EFI/nixos for shim: the
     # installer deletes everything there that isn't a kernel or initrd.
     extraInstallCommands = ''
+      # The upgrade service runs this with a PATH that has no coreutils.
+      export PATH=${pkgs.coreutils}/bin:$PATH
+
       sign() {
         ${sbsign} --key ${key} --cert ${cert} --output "$2.tmp" "$1"
         mv "$2.tmp" "$2"
