@@ -96,6 +96,12 @@
     extraGroups = [ "network" "rfkill" "power" "wheel" ];
   };
 
+  # The agent's uid as it is on this host, which ../common/agent-access.nix
+  # needs for the memory ceiling on the agent's logins. 50% instead of its
+  # 75%: the pools' cache, Immich and Jellyfin need the rest.
+  users.users.agent.uid = 1000;
+  systemd.slices."user-1000".sliceConfig.MemoryMax = "50%";
+
   # All state lives in /persist (impermanence). The database is left out:
   # copying the files of a running PostgreSQL does not give a usable copy.
   # Immich dumps it every night into its own folder on the pool instead
