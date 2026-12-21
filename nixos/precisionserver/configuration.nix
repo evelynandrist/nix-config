@@ -40,6 +40,7 @@
     ../common/hardening.nix
     ../common/agent-access.nix
     ../common/wifi-fallback.nix
+    ../common/performance-profile.nix
 
     ./hardware-configuration.nix
     ./userconfig.nix
@@ -85,6 +86,17 @@
   services.xserver.videoDrivers = [ "nvidia" ];
   hardware.graphics.enable = true;
   hardware.nvidia.open = true;
+  # Lets the card take 70 W instead of 60 when the CPU leaves room.
+  hardware.nvidia.dynamicBoost.enable = true;
+
+  # The firmware starts the CPU at a long-term limit of 20 W (i7-11850H,
+  # rated 45 W), and the performance profile doesn't lift it: under full
+  # load that is 1.9 GHz. Dell expects a Windows driver to raise it. 45 W
+  # is the most the firmware allows here; with it, 3.1 GHz with the GPU at
+  # full load too.
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="powercap", KERNEL=="intel-rapl-mmio:0", ATTR{constraint_0_power_limit_uw}="45000000"
+  '';
 
   home-manager = {
     extraSpecialArgs = { inherit inputs outputs; };
