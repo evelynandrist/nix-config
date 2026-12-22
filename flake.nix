@@ -12,8 +12,7 @@
     nixpkgs-24-05.url = "github:nixos/nixpkgs/nixos-24.05";
     # TEMP(flake-update): t3code 0.1.16 from NixOS/nixpkgs#589125, until
     # nixpkgs has 0.1.17 or later. Then delete this input and its use in
-    # nixos/dellserver/agent.nix (t3codePinned, t3codeNewest, the 0.1.17
-    # override).
+    # pkgs/t3code (t3codePinned, t3codeNewest, the 0.1.17 override).
     nixpkgs-t3code.url = "github:nixos/nixpkgs/4c57be71daa852a5834c06c25f056ea680aa8556";
 
     # Home manager

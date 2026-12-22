@@ -1,0 +1,85 @@
+--- a/apps/desktop/src/window/DesktopWindow.ts
++++ b/apps/desktop/src/window/DesktopWindow.ts
+@@ -57,6 +57,7 @@
+ import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
+ import { resolveSpellCheckerLanguages } from "./SpellCheckerLanguages.ts";
+ import { holdBackgroundThrottlingOff } from "./backgroundThrottling.ts";
++import { followUserCss } from "./userCss.ts";
+ 
+ const WINDOWS_TITLEBAR_HEIGHT = 40;
+ 
+@@ -811,6 +812,7 @@
+       });
+     };
+     installContextMenu(window, window.webContents);
++    followUserCss(window.webContents);
+     window.webContents.on("did-attach-webview", (_event, contents) => {
+       installContextMenu(window, contents, true);
+       void runPromise(previewManager.prepareWebview(contents));
+@@ -905,6 +907,7 @@
+     });
+     window.webContents.on("did-create-window", (popout, { frameName }) => {
+       threadPopouts.set(frameName, popout);
++      followUserCss(popout.webContents);
+       // The app runs in this window's page. A covered or minimized page stops its frames,
+       // timers and resize observers, which would freeze every pop-out it draws.
+       holdBackgroundThrottlingOff(window.webContents, "thread-popouts", true);
+--- /dev/null
++++ b/apps/desktop/src/window/userCss.ts
+@@ -0,0 +1,56 @@
++import * as NodeFS from "node:fs";
++import * as NodePath from "node:path";
++
++import type * as Electron from "electron";
++
++const RELOAD_DELAY_MS = 100;
++
++/**
++ * Keeps the CSS file in T3CODE_DESKTOP_USER_CSS applied to a window, also when the file changes.
++ * It goes in as a user style sheet, so its `!important` rules win over the app's own.
++ */
++export function followUserCss(contents: Electron.WebContents): void {
++  const file = process.env.T3CODE_DESKTOP_USER_CSS?.trim();
++  if (!file) return;
++
++  let insertedKey: string | null = null;
++  let pending = Promise.resolve();
++  const apply = () => {
++    pending = pending
++      .then(async () => {
++        const css = await NodeFS.promises.readFile(file, "utf8");
++        // Empty while it is being rewritten: the write that fills it comes here again.
++        if (contents.isDestroyed() || css.trim() === "") return;
++        const previousKey = insertedKey;
++        insertedKey = await contents.insertCSS(css, { cssOrigin: "user" });
++        if (previousKey !== null) await contents.removeInsertedCSS(previousKey);
++      })
++      .catch((cause: unknown) => {
++        if (!contents.isDestroyed()) console.warn(`Could not apply ${file}`, cause);
++      });
++  };
++
++  // A new document starts without the inserted style sheet.
++  contents.on("dom-ready", () => {
++    insertedKey = null;
++    apply();
++  });
++  apply();
++
++  // The directory, not the file: a file that is replaced takes its watcher with it.
++  let timer: NodeJS.Timeout | undefined;
++  try {
++    const watcher = NodeFS.watch(NodePath.dirname(file), (_event, name) => {
++      if (name !== null && name !== NodePath.basename(file)) return;
++      clearTimeout(timer);
++      timer = setTimeout(apply, RELOAD_DELAY_MS);
++    });
++    watcher.on("error", (cause) => console.warn(`Stopped watching ${file}`, cause));
++    contents.once("destroyed", () => {
++      clearTimeout(timer);
++      watcher.close();
++    });
++  } catch (cause) {
++    console.warn(`Could not watch ${file}`, cause);
++  }
++}

@@ -253,6 +253,14 @@
     };
   };
 
+  # T3's desktop app (home-manager/nixpad/t3.nix) keeps its pairing with
+  # dellserver only in a keyring and refuses to pair without one. A login
+  # with the password unlocks it; without one it asks when first used.
+  services.gnome.gnome-keyring.enable = true;
+  security.pam.services.greetd.enableGnomeKeyring = true;
+  # It would bring an ssh agent of its own, next to programs.ssh.startAgent.
+  services.gnome.gcr-ssh-agent.enable = false;
+
   # Disable due to EC locking issues
   services.tlp.enable = false;
   services.thinkfan.enable = false;

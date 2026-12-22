@@ -88,7 +88,7 @@ let
   };
 
   # The two programs T3's Device panel needs for a real iPad (see
-  # nixos/dellserver/t3code-real-ios-live-view.patch). Both talk to the
+  # pkgs/t3code/real-ios-live-view.patch). Both talk to the
   # device over Xcode's private CoreDevice connection and need Xcode 27 and
   # iOS 27. Pinned here by hash, so nothing is fetched from npm at runtime.
   #
@@ -149,7 +149,7 @@ in
   home.sessionVariables.T3CODE_IOS_DEVICE_INPUT = "${ios-mirror}/lib/ios-mirror.node";
 
   # T3 puts this folder first on PATH for agent-device's daemon and for
-  # nothing else (nixos/dellserver/t3code-agent-device-path.patch), so
+  # nothing else (pkgs/t3code/agent-device-path.patch), so
   # every other xcodebuild call on this Mac stays Apple's.
   home.sessionVariables.T3CODE_AGENT_DEVICE_PATH = "${agent-device-xcodebuild}/bin";
 
