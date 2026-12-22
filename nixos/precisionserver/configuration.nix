@@ -77,6 +77,12 @@
   };
   systemd.tmpfiles.rules = [ "d /home/agent/bulk 0700 agent agent -" ];
 
+  # The agent's uid as it is on this host, which ../common/agent-access.nix
+  # needs for the memory ceiling on the agent's logins. 85% instead of its
+  # 75%: this host is there for the agent's heavy jobs and runs little else.
+  users.users.agent.uid = 1000;
+  systemd.slices."user-1000".sliceConfig.MemoryMax = "85%";
+
   # All state lives in /persist (impermanence), including
   # /persist/secureboot: without that key, a lost disk means enrolling a
   # new one at the laptop. The repository is encrypted.

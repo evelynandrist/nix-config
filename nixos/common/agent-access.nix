@@ -17,10 +17,14 @@
 #   sudo systemctl start nixos-upgrade.service
 #     Returns the host to main now.
 #
+# It also puts a ceiling on the memory of the agent's logins (below).
+#
 # Imported by packardserver, dellserver, cranium, precisionserver and
 # nixserver.
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 let
+  # null on a host that does not set users.users.agent.uid
+  uid = config.users.users.agent.uid;
   repo = "evelynandrist/nix-config";
   host = config.networking.hostName;
 
@@ -73,6 +77,28 @@ in {
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID4Bn41L9SvJwW6xRdnysYEwDuhd9gG/5YD1WOGyuAvU agent@dellserver"
     ];
+  };
+
+  # A ceiling on the memory of everything the agent runs over ssh on this
+  # host. The kernel kills a process only when memory and swap are both
+  # full. With 16 GB of swap a job that outgrows the machine first pushes
+  # every other process out to the disk, and then ssh and the console stop
+  # answering (dellserver, 2026-12-21, there through T3's own service:
+  # ../dellserver/agent.nix). With the ceiling the kernel kills the largest
+  # process among the agent's logins as soon as together they pass it.
+  # A share of the host's memory, so one line fits every host; a host with
+  # more or less to spare sets its own MemoryMax on the same slice.
+  # The slice is named after the uid, so this only takes effect on a host
+  # that sets users.users.agent.uid.
+  systemd.slices = lib.mkIf (uid != null) {
+    "user-${toString uid}" = {
+      overrideStrategy = "asDropin";
+      sliceConfig = {
+        MemoryMax = lib.mkDefault "75%";
+        # Without this the logins would swap their way past the ceiling.
+        MemorySwapMax = "1G";
+      };
+    };
   };
 
   environment.systemPackages = [ testDeploy ];

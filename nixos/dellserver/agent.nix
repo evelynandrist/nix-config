@@ -329,6 +329,20 @@ in {
       WorkingDirectory = home;
       ExecStart = "${t3code}/bin/t3 serve --host 0.0.0.0 --port ${toString port}";
       Restart = "on-failure";
+      # A ceiling for T3 and everything the agents start. On 2026-12-21 one
+      # agent's script grew to 12 GB of the machine's 15. The kernel kills
+      # only when memory and the 24 GB of swap are both full, so instead the
+      # script pushed every other process out to the swap file: ssh and the
+      # console waited on the disk for each page and only the power button
+      # was left. With the ceiling the kernel kills the largest process in
+      # this service as soon as the service passes it. 13 GB leaves 2 GB to
+      # everything else, which uses about 1 GB.
+      MemoryMax = "13G";
+      # Without this the service would swap its way past the ceiling.
+      MemorySwapMax = "1G";
+      # Only that process dies. The default (stop) ends T3 and every agent
+      # with it after any such kill.
+      OOMPolicy = "continue";
     };
   };
 
