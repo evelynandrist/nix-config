@@ -3,9 +3,8 @@
 # hidden. It is a normal window, so it pops in like the launcher (mod+D).
 # Picking one fades it in with awww, and matugen derives a palette from it
 # that kitty, waybar, wofi, the notifications, the window borders and
-# hyprlock pick up without a restart, and the T3 window restarts with
-# them. GTK apps, zathura, vimiv, Zen and Teams get it when they next
-# start.
+# hyprlock and the T3 window pick up without a restart. GTK apps, zathura,
+# vimiv, Zen and Teams get it when they next start.
 #
 # matugen and not the nix-colors/wpgtk palette this replaces: of the
 # methods measured on the six wallpapers in ./wallpapers, it was the only one
@@ -187,19 +186,6 @@ let
         hyprctl setcursor "$(cat "$state/cursor")" ${toString cursorSize} >/dev/null || true
         # The cat in the bar (cat.nix) is pleased.
         bongocat --emote sparkle >/dev/null 2>&1 || true
-        restart_t3
-      }
-
-      # Zen reads its colours only at start. The T3 window is restarted,
-      # once its old process is gone (the profile is locked until then);
-      # the main browser gets them at its next start.
-      restart_t3() {
-        local pid
-        pid=$(hyprctl clients -j | jq -r '.[] | select(.class == "t3") | .pid' | head -n1)
-        [ -n "$pid" ] || return 0
-        kill "$pid" || true
-        for _ in $(seq 100); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
-        hyprctl dispatch ${lib.escapeShellArg "hl.dsp.exec_cmd(${lib.generators.toLua { } "${config.keymap.apps.t3} --stay"})"} >/dev/null
       }
 
       apply() {
@@ -333,7 +319,7 @@ in {
   programs.hyprlock.settings.source = [ "${state}/hyprlock.conf" ];
 
   # Links, not @imports: Zen does not follow an import to a file there.
-  # Zen reads them when it starts; theme-switch restarts the T3 window.
+  # Zen reads them when it starts.
   home.file = let
     zen = config.programs.zen-browser;
     chrome = profile: "${zen.profilesPath}/${zen.profiles.${profile}.path}/chrome";

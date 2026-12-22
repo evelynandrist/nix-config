@@ -152,7 +152,7 @@ in {
             "class<libreoffice-impress>" = "";
             "class<neomutt>" = "";
             "class<zen[^>]*>" = "<span>󰖟</span>";
-            "class<t3>" = "<span>󱚣</span>"; # the T3 window, t3.nix
+            "class<com.t3tools.t3code>" = "<span>󱚣</span>"; # the T3 window, t3.nix
             "class<calibre-gui>" = "";
             "class<plexamp>" = "";
             "class<molotov>" = "";

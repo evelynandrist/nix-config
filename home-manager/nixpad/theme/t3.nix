@@ -1,8 +1,10 @@
-# The matugen template for the T3 window's userContent.css (theme.nix),
-# written out per mode because each needs matugen's colours for that mode.
+# The matugen template for the T3 window's colours (theme.nix), written out
+# per mode because each needs matugen's colours for that mode. The app loads
+# the result itself (T3CODE_DESKTOP_USER_CSS in ../t3.nix) and again
+# whenever it changes.
 #
 # T3 derives all of these from its theme as --app-theme-* variables on the
-# root; !important in userContent wins over that. This is the T3 Chat
+# root; !important in a user style sheet wins over that. This is the T3 Chat
 # theme's idea, with the wallpaper's colours: tinted background and text,
 # a tinted sidebar, user messages in the accent's container colour. The
 # page and sidebar are opaque: dark text on a light, calm surface reads
@@ -94,10 +96,11 @@ let
       (name: value: "    --app-theme-${name}: ${value} !important;\n") (vars mode))}  }
   '';
 in ''
-  @-moz-document domain("t3.internal.qwt.ch") {
-  /* html and body both paint chrome; once is enough. */
+  /* html and body both paint chrome; once is enough. T3 writes html's own
+     background as a fixed colour when it starts, so it would keep the last
+     wallpaper's. */
   body { background-color: transparent !important; }
+  html { background-color: var(--app-theme-chrome) !important; }
   ${block ":root:not(.dark)" "light"}
   ${block ":root.dark" "dark"}
-  }
 ''
