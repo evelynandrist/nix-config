@@ -20,9 +20,9 @@ let
     "color-mix(in srgb, ${c mode a} ${toString percent}%, ${c mode b})";
 
   vars = mode: let c' = c mode; see' = see mode; mix' = mix mode; in {
-    # Only the page itself (html, through chrome) is painted; what lies on
-    # it is transparent or a tint over it.
-    canvas = "transparent";
+    # canvas is the same colour as the page, not transparent: T3 also paints
+    # windows over the chat with it, such as the settings.
+    canvas = c' "surface";
     chrome = c' "surface";
     toolbar = "transparent";
     toolbar-foreground = c' "on_surface";
