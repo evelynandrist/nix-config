@@ -76,6 +76,14 @@
 	  proxyWebsockets = true;
 	};
       };
+      # TEMP(flake-update): the Yule Cat, a Christmas game. Remove it on or
+      # after 2027-01-10, not before: this site, the tmpfiles rule for
+      # /persist/miau and the geoBlock entry, all in this file.
+      "miau.qwt.ch" = {
+        enableACME = true;
+        forceSSL = true;
+        root = "/persist/miau";
+      };
       "sonarr.internal.qwt.ch" = internalSite { upstream = "http://127.0.0.1:8989"; };
       "radarr.internal.qwt.ch" = internalSite { upstream = "http://127.0.0.1:7878"; };
       "jellyseerr.qwt.ch" = {
@@ -148,6 +156,9 @@
       [ 0 1 2 ]);
   };
 
+  # The agent copies the game in here.
+  systemd.tmpfiles.rules = [ "d /persist/miau 0755 agent agent -" ];
+
   # Everything public on this host. home and backup are defined in
   # home-assistant/ and backup.nix.
   hardening.geoBlock.sites = [
@@ -156,6 +167,7 @@
     "jellyseerr.qwt.ch"
     "home.qwt.ch"
     "backup.qwt.ch"
+    "miau.qwt.ch"
   ];
 
   security.acme = {
