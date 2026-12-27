@@ -5,8 +5,10 @@ let
 
   # Tubifarry, a Lidarr plugin: Soulseek (through slskd below) and YouTube as
   # sources for what usenet does not have. Someone else's program, not from
-  # nixpkgs, running inside Lidarr: pinned here, not updated by Lidarr. It
-  # has to be built for the .NET of nixpkgs' Lidarr (net8.0).
+  # nixpkgs, running inside Lidarr, so it is pinned here. It has to be built
+  # for the .NET of nixpkgs' Lidarr (net8.0). To update it, change it here:
+  # it downloads its newest release at every start of Lidarr, but the next
+  # start puts this one back before anything is loaded (preStart below).
   tubifarry = pkgs.fetchzip {
     url = "https://github.com/TypNull/Tubifarry/releases/download/v2.4.0/Tubifarry-v2.4.0.net8.0.zip";
     hash = "sha256-x/oRAfrCb++mS3kbIe/eRzgHRIk43U9taoxQykL5aJ8=";
@@ -60,6 +62,7 @@ in {
     # Copied, not linked: the plugin keeps its settings next to itself.
     preStart = ''
       mkdir -p ${tubifarryDir}
+      rm -f ${tubifarryDir}/Lidarr.Plugin.*
       install -m 0644 ${tubifarry}/Lidarr.Plugin.Tubifarry.* ${tubifarryDir}/
     '';
   };
