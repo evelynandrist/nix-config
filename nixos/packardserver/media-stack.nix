@@ -2,6 +2,22 @@
 let
   dataDir = "/persist/data/media-stack";
   group = "mediastack";
+
+  # Tubifarry, a Lidarr plugin: Soulseek (through slskd below) and YouTube as
+  # sources for what usenet does not have. Someone else's program, not from
+  # nixpkgs, running inside Lidarr: pinned here, not updated by Lidarr. It
+  # has to be built for the .NET of nixpkgs' Lidarr (net8.0).
+  tubifarry = pkgs.fetchzip {
+    url = "https://github.com/TypNull/Tubifarry/releases/download/v2.4.0/Tubifarry-v2.4.0.net8.0.zip";
+    hash = "sha256-x/oRAfrCb++mS3kbIe/eRzgHRIk43U9taoxQykL5aJ8=";
+    stripRoot = false;
+  };
+  tubifarryDir = "${dataDir}/lidarr/plugins/TypNull/Tubifarry";
+
+  # Lidarr moves finished music from here into Media/Music
+  soulseekDir = "${dataDir}/soulseek";
+  youtubeDir = "${dataDir}/youtube";
+  slskdLogin = "/var/lib/slskd-login";
 in {
   # imports = [ ./bitthief.nix ];
 
@@ -39,6 +55,66 @@ in {
     dataDir = "${dataDir}/lidarr";
     group = "${group}";
   };
+  systemd.services.lidarr = {
+    # for YouTube; the plugin would download its own
+    path = [ pkgs.ffmpeg-headless ];
+    # Copied, not linked: the plugin keeps its settings next to itself.
+    preStart = ''
+      mkdir -p ${tubifarryDir}
+      install -m 0644 ${tubifarry}/Lidarr.Plugin.Tubifarry.* ${tubifarryDir}/
+    '';
+  };
+
+  # Soulseek. It shares nothing: uploading copyrighted music is what is not
+  # allowed here, downloading it is. Some users refuse those who share
+  # nothing; music that may be shared (Evelyn's dad's own, Creative Commons)
+  # would go into shares.directories, never the folders of this file.
+  services.slskd = {
+    enable = true;
+    domain = null; # the site is in nginx.nix
+    group = "${group}";
+    environmentFile = "${slskdLogin}/env";
+    settings = {
+      directories.downloads = soulseekDir;
+      shares.directories = [ ];
+    };
+  };
+  systemd.services.slskd = {
+    requires = [ "slskd-login.service" ];
+    after = [ "slskd-login.service" ];
+    # Lidarr, in the same group, moves the files away
+    serviceConfig.UMask = "0002";
+  };
+
+  # A Soulseek account is made by logging in with a name nobody has, so name
+  # and passwords are generated once and there is nothing to register:
+  #   sudo cat /var/lib/slskd-login/env
+  systemd.services.slskd-login = {
+    description = "Generate the logins of slskd and Soulseek";
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      StateDirectory = "slskd-login";
+      StateDirectoryMode = "0700";
+      UMask = "0077";
+    };
+    script = ''
+      [ -s ${slskdLogin}/env ] && exit
+      random() { ${pkgs.openssl}/bin/openssl rand -hex "$1"; }
+      cat > ${slskdLogin}/env.new <<EOF
+      SLSKD_SLSK_USERNAME=u$(random 5)
+      SLSKD_SLSK_PASSWORD=$(random 12)
+      SLSKD_USERNAME=admin
+      SLSKD_PASSWORD=$(random 12)
+      SLSKD_API_KEY=$(random 16)
+      EOF
+      mv ${slskdLogin}/env.new ${slskdLogin}/env
+    '';
+  };
+  environment.persistence."/persist".directories = [
+    { directory = slskdLogin; mode = "0700"; }
+    { directory = "/var/lib/slskd"; user = "slskd"; inherit group; mode = "0750"; }
+  ];
 
   services.seerr = {
     enable = true;
@@ -78,5 +154,7 @@ in {
   systemd.tmpfiles.rules = [
       "d '${dataDir}/jellyseerr' 0770 root ${group} - -"
       "d '${dataDir}/sabnzbd' 0700 sabnzbd ${group} - -"
+      "d '${soulseekDir}' 2770 slskd ${group} - -"
+      "d '${youtubeDir}' 2770 lidarr ${group} - -"
   ];
 }
