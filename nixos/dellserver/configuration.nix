@@ -9,6 +9,8 @@
   imports = [
     ../common/configuration.nix
     ../common/lan-hosts.nix
+    ../common/fixed-address.nix
+    ../common/overlay.nix
     ../common/cranium-backup.nix
     ../common/hardening.nix
     ../common/agent-access.nix
@@ -97,30 +99,11 @@
     };
   };
 
-  networking = {
-    hostName = "dellserver";
-    networkmanager.enable = true;
-  };
-
-  # 192.168.1.57 (../common/lan-hosts.nix) on the cable and on Wi-Fi, set on
-  # the host; the router has a reservation (Static DHCP) for the cable's MAC,
-  # which keeps .57 out of its pool. Wi-Fi is the fallback for the cable
-  # (../common/wifi-fallback.nix): AP_5GHz, saved once with nmcli under
-  # the same address. Its profile lives in /persist because it holds the
-  # password (../common/impermanence.nix).
-  networking.networkmanager.ensureProfiles.profiles.cable = {
-    connection = {
-      id = "cable";
-      type = "ethernet";
-      interface-name = "enp45s0";
-    };
-    ipv4 = {
-      method = "manual";
-      address1 = "192.168.1.57/24,192.168.1.1";
-      dns = "192.168.1.1;";
-    };
-    ipv6.method = "auto";
-  };
+  # The address on the cable is set in ../common/fixed-address.nix. Wi-Fi is
+  # the fallback for the cable (../common/wifi-fallback.nix): AP_5GHz, saved
+  # once with nmcli under the same address. Its profile lives in /persist
+  # because it holds the password (../common/impermanence.nix).
+  networking.hostName = "dellserver";
 
   users.users.${config.userConfig.username}.extraGroups = [ "network" "rfkill" "power" "wheel" ];
 

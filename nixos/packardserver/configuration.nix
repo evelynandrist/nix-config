@@ -9,6 +9,8 @@
   imports = [
     ../common/configuration.nix
     ../common/lan-hosts.nix
+    ../common/fixed-address.nix
+    ../common/overlay.nix
     ../common/hardening.nix
     ../common/agent-access.nix
 

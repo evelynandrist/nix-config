@@ -9,6 +9,7 @@
   imports = [
     ../common/configuration.nix
     ../common/lan-hosts.nix
+    ../common/overlay.nix
 
     inputs.nixos-hardware.nixosModules.lenovo-thinkpad-z
 

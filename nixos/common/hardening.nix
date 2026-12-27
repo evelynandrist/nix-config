@@ -118,7 +118,7 @@ in {
       enable = true;
       # Never the LAN: VPN clients all arrive as cranium, so one ban
       # there would lock out everyone on the VPN.
-      ignoreIP = [ "192.168.1.0/24" ];
+      ignoreIP = [ "192.168.1.0/24" (import ./machines.nix).overlay.range ];
       maxretry = 5;
       bantime = "1h";
       # longer for addresses that come back, up to a week

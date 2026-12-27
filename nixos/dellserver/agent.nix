@@ -121,6 +121,8 @@
 { pkgs, lib, inputs, ... }:
 let
   port = 3773;
+  # what nginx on packardserver reaches here (the end of this file)
+  nginxPorts = [ port 3000 3001 3002 3010 3011 3012 3020 3021 3022 ];
   uid = 1002;
   home = "/home/agent";
   userdata = "${home}/.t3/userdata";
@@ -307,5 +309,6 @@ in {
   # -api and 3020 to 3022 as their -walter names.
   networking.firewall.extraCommands = lib.concatMapStrings (p: ''
     iptables -A nixos-fw -p tcp -s packardserver.internal.qwt.ch --dport ${toString p} -j nixos-fw-accept
-  '') [ port 3000 3001 3002 3010 3011 3012 3020 3021 3022 ];
+  '') nginxPorts;
+  overlay.accept.packardserver = nginxPorts;
 }

@@ -124,4 +124,5 @@ in {
   networking.firewall.extraCommands = ''
     iptables -A nixos-fw -p tcp -s packardserver.internal.qwt.ch --dport ${toString port} -j nixos-fw-accept
   '';
+  overlay.accept.packardserver = [ port ];
 }

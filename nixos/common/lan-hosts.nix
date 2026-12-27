@@ -1,4 +1,4 @@
-# Names of the machines on the home LAN.
+# Names of the machines on the home LAN. Their addresses are in machines.nix.
 #
 # Not imported by default: only hosts that live on the LAN import this file
 # (nixserver is outside and uses public names only).
@@ -12,14 +12,8 @@
 { lib, ... }:
 let
   domain = "internal.qwt.ch";
-  machines = {
-    cranium = "192.168.1.56";
-    dellserver = "192.168.1.57";
-    anycubic = "192.168.1.120";
-    nixbook = "192.168.1.131";
-    packardserver = "192.168.1.170";
-    precisionserver = "192.168.1.128";
-  };
+  machines = lib.mapAttrs (_: m: m.lan)
+    (lib.filterAttrs (_: m: m ? lan) (import ./machines.nix).machines);
   # Old names that still point at a machine. The NAS ran TrueNAS under the
   # name truenas, which things outside this repo may still use.
   aliases = {
