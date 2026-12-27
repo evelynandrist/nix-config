@@ -246,6 +246,14 @@ in {
       # The agent's own Docker. Only this variable: with XDG_RUNTIME_DIR
       # T3 would wrap agents in scopes again (see above).
       DOCKER_HOST = "unix:///run/user/${toString uid}/docker.sock";
+      # T3 reads aloud on the first Vulkan device whatever its Hardware
+      # setting says (`device: 0` in packages/audio-cpp/src/bindings.ts).
+      # Here that is the Intel graphics, four times too slow to keep up with
+      # playback. This leaves only the second device, the RTX 3060. Only ggml
+      # reads it. If reading aloud is slow again, check the order in the
+      # journal ("ggml_vulkan: 0 = ..."). Delete it once T3 follows the
+      # setting.
+      GGML_VK_VISIBLE_DEVICES = "1";
     };
     serviceConfig = {
       User = "agent";
