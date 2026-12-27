@@ -85,8 +85,35 @@
         forceSSL = true;
         root = "/persist/miau";
       };
+      # Navidrome and the two Koitos (nixos/cranium/music.nix)
+      "music.qwt.ch" = {
+	enableACME = true;
+	forceSSL = true;
+	locations."/" = {
+	  proxyPass = "http://cranium.internal.qwt.ch:4533";
+	  proxyWebsockets = true;
+	};
+      };
+      "stats.music.qwt.ch" = {
+	enableACME = true;
+	forceSSL = true;
+	locations."/" = {
+	  proxyPass = "http://cranium.internal.qwt.ch:4110";
+	  proxyWebsockets = true;
+	};
+      };
+      "stats-gf.music.qwt.ch" = {
+	enableACME = true;
+	forceSSL = true;
+	locations."/" = {
+	  proxyPass = "http://cranium.internal.qwt.ch:4111";
+	  proxyWebsockets = true;
+	};
+      };
       "sonarr.internal.qwt.ch" = internalSite { upstream = "http://127.0.0.1:8989"; };
       "radarr.internal.qwt.ch" = internalSite { upstream = "http://127.0.0.1:7878"; };
+      "lidarr.internal.qwt.ch" = internalSite { upstream = "http://127.0.0.1:8686"; };
+      "slskd.internal.qwt.ch" = internalSite { upstream = "http://127.0.0.1:5030"; websockets = true; };
       "jellyseerr.qwt.ch" = {
 	enableACME = true;
 	forceSSL = true;
@@ -166,6 +193,9 @@
     "photos.qwt.ch"
     "jellyfin.qwt.ch"
     "jellyseerr.qwt.ch"
+    "music.qwt.ch"
+    "stats.music.qwt.ch"
+    "stats-gf.music.qwt.ch"
     "home.qwt.ch"
     "backup.qwt.ch"
     "miau.qwt.ch"
