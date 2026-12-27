@@ -34,3 +34,35 @@ creation_rules:
       - pgp:
           - *primary
           - *packardserver
+  # One WireGuard key each (nixos/common/overlay.nix), only for that machine.
+  - path_regex: secrets/overlay/cranium.yaml$
+    key_groups:
+      - pgp:
+          - *primary
+          - *cranium
+  - path_regex: secrets/overlay/dellserver.yaml$
+    key_groups:
+      - pgp:
+          - *primary
+          - *dellserver
+  - path_regex: secrets/overlay/packardserver.yaml$
+    key_groups:
+      - pgp:
+          - *primary
+          - *packardserver
+  - path_regex: secrets/overlay/precisionserver.yaml$
+    key_groups:
+      - pgp:
+          - *primary
+          - *precisionserver
+  - path_regex: secrets/overlay/nixpad.yaml$
+    key_groups:
+      - pgp:
+          - *primary
+          - *nixpad
+  - path_regex: secrets/overlay/nixbook.yaml$
+    key_groups:
+      - pgp:
+          - *primary
+        age:
+          - *nixbook

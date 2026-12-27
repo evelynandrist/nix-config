@@ -14,13 +14,10 @@
 # No Ethernet port: Wi-Fi through NetworkManager, its connections persisted
 # (../common/impermanence.nix). A USB adapter (RTL8156, r8152) needs nothing.
 #
-# At home the host is 192.168.1.128 (../common/lan-hosts.nix), set on the
-# host itself, not by the router: a reservation added while the laptop
-# still had a dynamic lease didn't take. The address is in the profile for
-# any cable (below) and in the home Wi-Fi profiles, which live in /persist
-# because they hold the passwords. The router keeps .128 out of its pool
-# with a reservation (Static DHCP) for the Wi-Fi card. Other networks get
-# their address by DHCP. Cable and Wi-Fi are never up together
+# At home the host is 192.168.1.128, on any cable
+# (../common/fixed-address.nix) and in the home Wi-Fi profiles, which live
+# in /persist because they hold the passwords. Other networks get their
+# address by DHCP. Cable and Wi-Fi are never up together
 # (../common/wifi-fallback.nix).
 {
   inputs,
@@ -33,6 +30,8 @@
   imports = [
     ../common/configuration.nix
     ../common/lan-hosts.nix
+    ../common/fixed-address.nix
+    ../common/overlay.nix
     ../common/hardening.nix
     ../common/agent-access.nix
     ../common/wifi-fallback.nix
@@ -46,22 +45,6 @@
   ];
 
   networking.hostName = "precisionserver";
-
-  networking.networkmanager.enable = true;
-
-  # Any cable; there is only ever one, at home.
-  networking.networkmanager.ensureProfiles.profiles.cable = {
-    connection = {
-      id = "cable";
-      type = "ethernet";
-    };
-    ipv4 = {
-      method = "manual";
-      address1 = "192.168.1.128/24,192.168.1.1";
-      dns = "192.168.1.1;";
-    };
-    ipv6.method = "auto";
-  };
 
   # The Samsung NVMe, measured slightly slower than the Kioxia: room for
   # the agent's large files that aren't used much. Anything that runs stays

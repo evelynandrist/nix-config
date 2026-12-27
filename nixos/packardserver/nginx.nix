@@ -20,7 +20,7 @@
     # the public address, so without the allow/deny anyone who guesses a name
     # gets in. Names without a site here end up at the catch-all below (the
     # wildcard record sends all of *.internal.qwt.ch to this host).
-    internalRanges = [ "192.168.1.0/24" ];
+    internalRanges = [ "192.168.1.0/24" (import ../common/machines.nix).overlay.range ];
     internalSite = { upstream, websockets ? false, extraConfig ? "" }: {
       useACMEHost = "internal.qwt.ch";
       forceSSL = true;

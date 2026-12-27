@@ -8,10 +8,10 @@
 # way back, until Evelyn decides to stay. The internal SATA disk (NTFS,
 # contents unknown) is not used.
 #
-# The host keeps 192.168.1.56, from a DHCP reservation in the router for its
-# network card (enp60s0), and the TrueNAS's ports (Immich 30041, Jellyfin
-# 30013, rest-server 30080), so the other hosts reach it as before, under
-# the old name truenas.internal.qwt.ch too (../common/lan-hosts.nix).
+# The host keeps the TrueNAS's address, 192.168.1.56, which the CO2 sensor
+# has built in (../common/fixed-address.nix), and its ports (Immich 30041,
+# Jellyfin 30013, rest-server 30080), so the other hosts reach it as before,
+# under the old name truenas.internal.qwt.ch too (../common/lan-hosts.nix).
 #
 #   pools.nix           the two ZFS pools: import, mounts, scrubs, snapshots
 #   pool-access.nix     who may read and write what on the pools, and why
@@ -34,6 +34,8 @@
   imports = [
     ../common/configuration.nix
     ../common/lan-hosts.nix
+    ../common/fixed-address.nix
+    ../common/overlay.nix
     ../common/cranium-backup.nix
     ../common/agent-access.nix
     ../common/performance-profile.nix
@@ -126,4 +128,9 @@
   nix.settings.trusted-users = [ "root" "@wheel" ];
 
   networking.firewall.allowedTCPPorts = [ 22 ];
+
+  # What the phone reaches behind this host, the overlay's way in from
+  # outside. nixpad reaches everything (../common/machines.nix), the iPad
+  # only uses the Share here.
+  overlay.forward.phone = [{ to = "packardserver"; ports = [ 80 443 ]; }];
 }

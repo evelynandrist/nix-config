@@ -19,6 +19,7 @@
     ./defaults.nix
     ./ollama.nix
     ./ipad-share.nix
+    ./overlay.nix
   ];
 
   networking.hostName = "nixbook";
