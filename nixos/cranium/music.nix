@@ -14,11 +14,10 @@
 # second. So whose stats a play lands in depends only on the token set in
 # the Navidrome account.
 #
-# The first login of all three is made on the first start, with passwords
-# generated here, because a Navidrome without an account offers its admin
-# account to the first visitor:
-#   sudo cat /var/lib/music-logins/env
-# They only count while there is no account: change them in the apps.
+# The first login of all three, `admin`, is made on the first start with a
+# password from sops (music/ in secrets.yaml), because a Navidrome without an
+# account offers its admin account to the first visitor. These passwords
+# only count while there is no account; later changes are made in the apps.
 #
 # For stats, once per person: in Koito, Settings, API Keys, copy the key; in
 # Navidrome, Personal, turn on "Scrobble to ListenBrainz" and paste it.
@@ -28,21 +27,29 @@
 { config, lib, pkgs, ... }:
 let
   music = "/mnt/Neocortex/Media/Music";
-  logins = "/var/lib/music-logins";
   navidromePort = 4533;
   scrobblePort = 4112;
   koitos = {
     koito = 4110;
     koito-gf = 4111;
   };
-  needsLogins = {
-    requires = [ "music-logins.service" ];
-    after = [ "music-logins.service" ];
+  passwords = {
+    navidrome = "music/navidrome_password";
+    koito = "music/koito_password";
+    koito-gf = "music/koito_gf_password";
   };
+  envFile = name: config.sops.templates."${name}.env".path;
 in {
+  sops.secrets = lib.mapAttrs' (_: secret: lib.nameValuePair secret { }) passwords;
+  sops.templates = lib.mapAttrs' (name: secret: lib.nameValuePair "${name}.env" {
+    content = ''
+      ${if name == "navidrome" then "ND_DEVAUTOCREATEADMINPASSWORD" else "KOITO_DEFAULT_PASSWORD"}=${config.sops.placeholder.${secret}}
+    '';
+  }) passwords;
+
   services.navidrome = {
     enable = true;
-    environmentFile = "${logins}/env";
+    environmentFile = envFile "navidrome";
     settings = {
       Address = "0.0.0.0";
       Port = navidromePort;
@@ -58,34 +65,11 @@ in {
   systemd.tmpfiles.settings.navidromeDirs.${music} = lib.mkForce { };
 
   systemd.services = {
-    music-logins = {
-      description = "Generate the first passwords of Navidrome and Koito";
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-        StateDirectory = "music-logins";
-        StateDirectoryMode = "0700";
-        UMask = "0077";
-      };
-      script = ''
-        [ -s ${logins}/env ] && exit
-        pw() { ${pkgs.openssl}/bin/openssl rand -hex 12; }
-        cat > ${logins}/env.new <<EOF
-        # Navidrome and both Koitos, user: admin
-        ND_DEVAUTOCREATEADMINPASSWORD=$(pw)
-        KOITO_DEFAULT_PASSWORD=$(pw)
-        EOF
-        mv ${logins}/env.new ${logins}/env
-      '';
-    };
-
-    navidrome = needsLogins // {
-      unitConfig.RequiresMountsFor = [ music ];
-    };
-  } // lib.mapAttrs (name: port: needsLogins // {
+    navidrome.unitConfig.RequiresMountsFor = [ music ];
+  } // lib.mapAttrs (name: port: {
     description = "Koito, listening stats (${name})";
     wants = [ "network-online.target" ];
-    after = needsLogins.after ++ [ "network-online.target" ];
+    after = [ "network-online.target" ];
     wantedBy = [ "multi-user.target" ];
     environment = {
       KOITO_BIND_ADDR = "0.0.0.0";
@@ -96,7 +80,7 @@ in {
     };
     serviceConfig = {
       ExecStart = lib.getExe pkgs.koito;
-      EnvironmentFile = "${logins}/env";
+      EnvironmentFile = envFile name;
       User = name;
       Group = name;
       StateDirectory = name;
@@ -136,8 +120,7 @@ in {
   };
 
   environment.persistence."/persist".directories =
-    [ { directory = logins; mode = "0700"; } ]
-    ++ map (name: {
+    map (name: {
       directory = "/var/lib/${name}";
       user = name;
       group = name;

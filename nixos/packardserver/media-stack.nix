@@ -17,7 +17,6 @@ let
   # Lidarr moves finished music from here into Media/Music
   soulseekDir = "${dataDir}/soulseek";
   youtubeDir = "${dataDir}/youtube";
-  slskdLogin = "/var/lib/slskd-login";
 in {
   # imports = [ ./bitthief.nix ];
 
@@ -73,46 +72,33 @@ in {
     enable = true;
     domain = null; # the site is in nginx.nix
     group = "${group}";
-    environmentFile = "${slskdLogin}/env";
+    environmentFile = config.sops.templates."slskd.env".path;
     settings = {
       directories.downloads = soulseekDir;
       shares.directories = [ ];
     };
   };
   systemd.services.slskd = {
-    requires = [ "slskd-login.service" ];
-    after = [ "slskd-login.service" ];
     # Lidarr, in the same group, moves the files away
     serviceConfig.UMask = "0002";
   };
 
-  # A Soulseek account is made by logging in with a name nobody has, so name
-  # and passwords are generated once and there is nothing to register:
-  #   sudo cat /var/lib/slskd-login/env
-  systemd.services.slskd-login = {
-    description = "Generate the logins of slskd and Soulseek";
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      StateDirectory = "slskd-login";
-      StateDirectoryMode = "0700";
-      UMask = "0077";
-    };
-    script = ''
-      [ -s ${slskdLogin}/env ] && exit
-      random() { ${pkgs.openssl}/bin/openssl rand -hex "$1"; }
-      cat > ${slskdLogin}/env.new <<EOF
-      SLSKD_SLSK_USERNAME=u$(random 5)
-      SLSKD_SLSK_PASSWORD=$(random 12)
-      SLSKD_USERNAME=admin
-      SLSKD_PASSWORD=$(random 12)
-      SLSKD_API_KEY=$(random 16)
-      EOF
-      mv ${slskdLogin}/env.new ${slskdLogin}/env
-    '';
-  };
+  # A Soulseek account is made by logging in with a name nobody has, so there
+  # is nothing to register. The API key is the one Lidarr gets.
+  sops.secrets = lib.genAttrs [
+    "music/soulseek_username"
+    "music/soulseek_password"
+    "music/slskd_password"
+    "music/slskd_api_key"
+  ] (_: { });
+  sops.templates."slskd.env".content = ''
+    SLSKD_SLSK_USERNAME=${config.sops.placeholder."music/soulseek_username"}
+    SLSKD_SLSK_PASSWORD=${config.sops.placeholder."music/soulseek_password"}
+    SLSKD_USERNAME=admin
+    SLSKD_PASSWORD=${config.sops.placeholder."music/slskd_password"}
+    SLSKD_API_KEY=${config.sops.placeholder."music/slskd_api_key"}
+  '';
   environment.persistence."/persist".directories = [
-    { directory = slskdLogin; mode = "0700"; }
     { directory = "/var/lib/slskd"; user = "slskd"; inherit group; mode = "0750"; }
   ];
 
