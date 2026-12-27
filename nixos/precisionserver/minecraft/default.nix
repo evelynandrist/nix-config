@@ -195,6 +195,13 @@ let
       set_key "$geyser" secondary-motd '"Obstgarten"'
       set_key "$geyser" server-name '"Obstgarten"'
 
+      # Friends tab: by default the plugin unfriends everyone who hasn't
+      # joined for 15 days, and then they no longer see the server
+      xbox=plugins/Geyser-Spigot/extensions/mcxboxbroadcast/config.yml
+      if [ -f "$xbox" ]; then
+        yq -i '.friend-sync.expiry.enabled = false' "$xbox"
+      fi
+
       # EssentialsXProtect: creepers still explode and hurt, but leave
       # buildings alone; endermen don't pick up blocks
       essentials=plugins/Essentials/config.yml
