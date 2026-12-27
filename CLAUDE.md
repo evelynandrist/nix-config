@@ -12,7 +12,8 @@ private details in files or commit messages. Secrets go through sops-nix
 | `dellserver` | home server | Paperless, Samba, the agent workspace (T3 Code, `nixos/dellserver/agent.nix`) |
 | `packardserver` | home server | nginx for `*.internal.qwt.ch`, Home Assistant, media |
 | `cranium` | NAS | ZFS pools, Immich, Jellyfin, Samba, the backup target of all hosts, the VPN |
-| `nixserver` | public VPS, `nixserver.qwt.ch` | mail, Vaultwarden, the Minecraft server (skill `obstgarten`) |
+| `nixserver` | public VPS, `nixserver.qwt.ch` | mail, Vaultwarden |
+| `precisionserver` | laptop as a home server | the Minecraft server, closed off from the home network (skill `obstgarten`), heavy agent jobs |
 | `nixbook` | Mac (nix-darwin) | iOS builds |
 
 Per host: `nixos/<host>/` and `home-manager/<host>/`; shared parts in

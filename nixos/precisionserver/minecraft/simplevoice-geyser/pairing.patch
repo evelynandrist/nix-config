@@ -1863,7 +1863,7 @@ index e05ccee..1ac2b18 100644
  
 +    /**
 +     * The client's address, for rate limiting. Behind a reverse proxy on the
-+     * same host, the proxy's X-Real-IP / X-Forwarded-For header is used.
++     * same host or network, its X-Real-IP / X-Forwarded-For header is used.
 +     */
 +    static String clientAddress(Session session) {
 +        if (session == null) {
@@ -1873,7 +1873,7 @@ index e05ccee..1ac2b18 100644
 +        SocketAddress remote = session.getRemoteAddress();
 +        InetAddress address = remote instanceof InetSocketAddress inet ? inet.getAddress() : null;
 +
-+        if (address != null && address.isLoopbackAddress() && session.getUpgradeRequest() != null) {
++        if (address != null && (address.isLoopbackAddress() || address.isSiteLocalAddress()) && session.getUpgradeRequest() != null) {
 +            String realIp = session.getUpgradeRequest().getHeader("X-Real-IP");
 +            if (realIp != null && !realIp.isBlank()) {
 +                return realIp.trim();

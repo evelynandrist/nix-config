@@ -3,17 +3,22 @@
 # play together. Bedrock consoles join through the friends tab of the
 # ObstgartenGang Xbox account (MCXboxBroadcast).
 #
-# Console:  tmux -S /run/minecraft/obstgarten.sock attach   (detach: Ctrl-b d)
-#           (the socket is mode 660 minecraft:minecraft; the main user and
+# Console:  echo list > /run/minecraft-console/obstgarten.stdin
+#           answers in logs/latest.log or journalctl -u minecraft-server-obstgarten
+#           (the pipe is mode 660 minecraft:minecraft; the main user and
 #           the agent are in that group)
-# Map:      https://mc.qwt.ch
+# Map:      https://mc.qwt.ch (nginx on packardserver, ../../packardserver/minecraft.nix)
 # Voice:    Simple Voice Chat (Java mod, UDP 24454) + https://voice.mc.qwt.ch
 #           for everyone else (SimpleVoice-Geyser, login = one-time code / QR
 #           map from /svg pair or the Bedrock emote menu; name + /svg pswd also works)
+#
+# At home since 2026-12, before that on nixserver. The router forwards
+# 25565/tcp, 19132/tcp+udp and 24454/udp to this host. What the server may
+# reach from here is in ./isolation.nix, the archive on cranium in ./backup.nix.
 let
   name = "obstgarten";
   dataDir = "${config.services.minecraft-servers.dataDir}/${name}";
-  tmuxSocket = config.services.minecraft-servers.managementSystem.tmux.socketPath name;
+  console = config.services.minecraft-servers.managementSystem.systemd-socket.stdinSocket.path name;
 
   # The Minecraft version only changes when this attribute is bumped by hand,
   # `nix flake update` just pulls newer Paper builds of the same version.
@@ -38,13 +43,13 @@ let
   bedrockPack = pkgs.callPackage ./bedrock-pack { icons = sidebarIcons; };
   javaPack = pkgs.callPackage ./java-pack { icons = sidebarIcons; };
   # store hash in the URL: a new pack is a new URL (see ./java-pack). Only
-  # the name (an attribute name can't refer to a store path); nginx's
-  # `alias` below keeps the pack itself in the system.
+  # the name: nginx on packardserver builds the same pack and serves it.
   javaPackPath = "/pack/${builtins.unsafeDiscardStringContext (baseNameOf javaPack)}";
   # Geyser extension + optional UI looks (bedrock-themes/themes/*.mcpack),
   # each Bedrock player picks one with /theme <name>; nobody gets one by default
   bedrockThemes = pkgs.callPackage ./bedrock-themes { };
-  svgPort = 8110; # web page, only on localhost behind nginx (BlueMap has 8100)
+  mapPort = 8100; # BlueMap's own default
+  svgPort = 8110; # voice web page
   svcPort = 24454; # Simple Voice Chat's own UDP port, for players with the mod
 
   # Bedrock clients update themselves, and Geyser only speaks the newest
@@ -190,6 +195,13 @@ let
       set_key "$geyser" secondary-motd '"Obstgarten"'
       set_key "$geyser" server-name '"Obstgarten"'
 
+      # Friends tab: by default the plugin unfriends everyone who hasn't
+      # joined for 15 days, and then they no longer see the server
+      xbox=plugins/Geyser-Spigot/extensions/mcxboxbroadcast/config.yml
+      if [ -f "$xbox" ]; then
+        yq -i '.friend-sync.expiry.enabled = false' "$xbox"
+      fi
+
       # EssentialsXProtect: creepers still explode and hurt, but leave
       # buildings alone; endermen don't pick up blocks
       essentials=plugins/Essentials/config.yml
@@ -236,8 +248,8 @@ let
         ' "$tab"
       fi
 
-      # SimpleVoice-Geyser: web page only on localhost (nginx in front, see
-      # voice.mc.qwt.ch), no update check (pinned), and no default group with
+      # SimpleVoice-Geyser: web page behind nginx on packardserver
+      # (voice.mc.qwt.ch), no update check (pinned), and no default group with
       # its publicly known default password; groups are made in the menu.
       # Login by pairing: the code / QR map works once for 2 minutes, then
       # that browser stays logged in (devices.json, hashed). Passwords still
@@ -245,7 +257,7 @@ let
       svg=plugins/SimpleVoice-Geyser/config.yml
       if [ -f "$svg" ]; then
         yq -i '
-          .server.bind-address = "127.0.0.1" |
+          .server.bind-address = "0.0.0.0" |
           .server.port = ${toString svgPort} |
           .server.group.default.enabled = false |
           .server.pairing.enabled = true |
@@ -278,20 +290,19 @@ let
     }
   '';
 
-  homeIpDir = "/run/nginx-home-ip";
-
   backupDir = "/persist/backups";
   backupPasswordFile = "${backupDir}/minecraft-restic.password";
   # Types a command into the server console, but only while the server is
   # fully started. During a start (or a stop) the command would either hit
   # unloaded worlds or get lost; a fresh start has saving on anyway.
+  # The timeout: writing to a pipe nobody reads would wait forever.
   serverCommand = pkgs.writeShellApplication {
     name = "minecraft-${name}-command";
-    runtimeInputs = with pkgs; [ tmux systemd gnugrep ];
+    runtimeInputs = with pkgs; [ coreutils systemd gnugrep ];
     text = ''
       if systemctl is-active --quiet minecraft-server-${name}.service \
         && grep -qF 'For help, type "help"' ${dataDir}/logs/latest.log 2>/dev/null; then
-        tmux -S ${tmuxSocket} send-keys C-u "$1" Enter
+        printf '%s\n' "$1" | timeout 10 tee ${console} >/dev/null
       else
         echo "server not running or still starting, skipping '$1'"
         exit 1
@@ -300,26 +311,43 @@ let
   };
   sendCommand = cmd: "${lib.getExe serverCommand} ${lib.escapeShellArg cmd}";
 in {
-  # Prefer dropping page cache over swapping out the (pretouched) Java heap.
-  # A swapped-out heap freezes the server for seconds whenever GC walks it.
-  boot.kernel.sysctl."vm.swappiness" = 10;
+  imports = [
+    ./nix-minecraft.nix
+    ./isolation.nix
+    ./backup.nix
+  ];
 
-  # For attaching to the console (see the top of this file)
-  environment.systemPackages = [ pkgs.tmux ];
+  # The console and the data dir: full control of the server, without sudo.
+  # What the agent may do there without asking is in
+  # .claude/skills/obstgarten/SKILL.md.
+  users.users.${config.userConfig.username}.extraGroups = [ "minecraft" ];
+  users.users.agent.extraGroups = [ "minecraft" ];
 
   services.minecraft-servers.servers.${name} = {
     enable = true;
     package = paper;
     openFirewall = true; # 25565/tcp, Java
 
-    # 15G RAM total on nixserver. More heap only means longer GC pauses once
-    # the server has enough, and free RAM still speeds up the world files via
-    # the page cache.
+    # The server is empty most of the time and this host's memory is wanted
+    # for other work, so the heap starts small, grows to 8G while people play
+    # and is given back afterwards. Together with pause-when-empty-seconds
+    # below, the empty server takes about 1.5G and hardly any CPU after a
+    # start, and about 3.4G after generating a lot of terrain, until the
+    # nightly restart (measured 2026-12 with a copy of the world; a fixed 8G
+    # heap always took 9.4G).
     jvmOpts = lib.concatStringsSep " " [
-      "-Xms8G" "-Xmx8G"
-      # Aikar's flags (https://docs.papermc.io/paper/aikars-flags)
+      "-Xms512M" "-Xmx8G"
+      # Collect once a minute even when nothing happens, and shrink the heap
+      # when more than 30% of it is free. The same for memory outside the heap.
+      "-XX:G1PeriodicGCInterval=60000"
+      "-XX:MinHeapFreeRatio=10" "-XX:MaxHeapFreeRatio=30"
+      "-XX:TrimNativeHeapInterval=60000"
+      # The console is a pipe, not a terminal
+      "-Dterminal.jline=false" "-Dterminal.ansi=false"
+      # Aikar's flags (https://docs.papermc.io/paper/aikars-flags), without
+      # AlwaysPreTouch, which claims the whole heap at the start
       "-XX:+UseG1GC" "-XX:+ParallelRefProcEnabled" "-XX:MaxGCPauseMillis=200"
-      "-XX:+UnlockExperimentalVMOptions" "-XX:+DisableExplicitGC" "-XX:+AlwaysPreTouch"
+      "-XX:+UnlockExperimentalVMOptions" "-XX:+DisableExplicitGC"
       "-XX:G1NewSizePercent=30" "-XX:G1MaxNewSizePercent=40" "-XX:G1HeapRegionSize=8M"
       "-XX:G1ReservePercent=20" "-XX:G1HeapWastePercent=5" "-XX:G1MixedGCCountTarget=4"
       "-XX:InitiatingHeapOccupancyPercent=15" "-XX:G1MixedGCLiveThresholdPercent=90"
@@ -333,6 +361,9 @@ in {
       difficulty = "easy";
       gamemode = "survival";
       max-players = maxPlayers;
+      # The world stands still while nobody is online (see jvmOpts). Joining,
+      # the console and saving still work.
+      pause-when-empty-seconds = 60;
       # chunks sent to clients (Bedrock clients cap this with their own setting)
       view-distance = 28;
       # chunks where mobs, crops and redstone actually run
@@ -357,7 +388,8 @@ in {
       # behind. Not allow-nether here, this version ignores it: the world
       # gamerule decides, right away, no restart. In the console:
       #   gamerule allow_entering_nether_using_portals false|true
-      # Icons for the sidebar (./java-pack); Bedrock gets them from ./bedrock-pack
+      # Icons for the sidebar (./java-pack, served by nginx on
+      # packardserver); Bedrock gets them from ./bedrock-pack
       resource-pack = "https://mc.qwt.ch${javaPackPath}";
       require-resource-pack = true;
     };
@@ -390,10 +422,6 @@ in {
       pkgs.stdenv.cc.cc.lib
     ];
 
-    # The console (jline) runs `infocmp` to detect the terminal and logs a
-    # harmless stack trace on startup when it's missing
-    path = [ pkgs.ncurses ];
-
     extraStartPre = ''
       ${lib.getExe updatePlugins}
       ${lib.getExe patchConfigs}
@@ -405,12 +433,23 @@ in {
   # NetherNet's WebRTC library lists the network interfaces (getifaddrs) to
   # gather connection candidates, which needs netlink sockets. nix-minecraft's
   # hardening only allows unix/inet/inet6, so add it to that list.
-  systemd.services."minecraft-server-${name}".serviceConfig.RestrictAddressFamilies = [ "AF_NETLINK" ];
+  systemd.services."minecraft-server-${name}" = {
+    serviceConfig.RestrictAddressFamilies = [ "AF_NETLINK" ];
+    # Never start without the world (a reinstall, before the restore in
+    # ./backup.nix): Paper would generate a new, empty one.
+    unitConfig.ConditionPathExists = "${dataDir}/world/level.dat";
+  };
 
   # Geyser (Bedrock): RakNet and the NetherNet WebRTC connection over UDP,
   # Geyser's built-in NetherNet signaling over TCP
   networking.firewall.allowedUDPPorts = [ 19132 svcPort ];
   networking.firewall.allowedTCPPorts = [ 19132 ];
+
+  # The map and the voice page, for nginx on packardserver only.
+  # allowedTCPPorts cannot restrict by source.
+  networking.firewall.extraCommands = lib.concatMapStrings (p: ''
+    iptables -A nixos-fw -p tcp -s packardserver.internal.qwt.ch --dport ${toString p} -j nixos-fw-accept
+  '') [ mapPort svgPort ];
 
   # Pick up new Geyser/Floodgate builds every night
   systemd.services."minecraft-${name}-nightly-restart" = {
@@ -425,95 +464,10 @@ in {
     timerConfig.OnCalendar = "*-*-* 04:30:00 Europe/Zurich";
   };
 
-  # BlueMap, on the same name players connect to. The Cloudflare record for
-  # mc.qwt.ch must be "DNS only", Minecraft can't go through the proxy.
-  # From home (the IP of the orchard.qwt.ch DDNS record) the map opens
-  # directly, from anywhere else it asks for a login.
-  # Add a login: `htpasswd -nB <name>` and append the line to
-  # obstgarten/bluemap/htpasswd in secrets/secrets.yaml.
-  sops.secrets."obstgarten/bluemap/htpasswd" = {
-    owner = config.services.nginx.user;
-    reloadUnits = [ "nginx.service" ];
-  };
-
-  services.nginx.virtualHosts."mc.qwt.ch" = {
-    enableACME = true;
-    forceSSL = true;
-    basicAuthFile = config.sops.secrets."obstgarten/bluemap/htpasswd".path;
-    locations."/" = {
-      proxyPass = "http://127.0.0.1:8100";
-      recommendedProxySettings = true;
-      # Glob, so nginx still starts while the file doesn't exist yet
-      # (then everyone just gets the login)
-      extraConfig = ''
-        satisfy any;
-        include ${homeIpDir}/*.conf;
-        deny all;
-      '';
-    };
-    # The Java resource pack: the game downloads it without a login
-    locations."= ${javaPackPath}" = {
-      alias = javaPack;
-      extraConfig = "auth_basic off;";
-    };
-  };
-
-  # Voice chat web page (SimpleVoice-Geyser). No basic auth: players log in
-  # with a one-time code / QR link from the game (or name + voice password).
-  # The plugin reads X-Real-IP (recommendedProxySettings) to rate-limit codes.
-  # Cloudflare: voice.mc CNAME mc.qwt.ch, "DNS only" (audio goes straight here).
-  services.nginx.virtualHosts."voice.mc.qwt.ch" = {
-    enableACME = true;
-    forceSSL = true;
-    locations."/" = {
-      proxyPass = "http://127.0.0.1:${toString svgPort}";
-      proxyWebsockets = true; # the audio runs over a websocket
-      recommendedProxySettings = true;
-      # The server only sends while someone talks. With nginx's default 60s
-      # it cut the websocket after a minute of silence (code 1006, the page
-      # reconnected every minute).
-      extraConfig = ''
-        proxy_read_timeout 1h;
-        proxy_send_timeout 1h;
-      '';
-    };
-  };
-
-  # nginx `allow` only takes addresses, so resolve the DDNS name regularly
-  systemd.services.nginx-home-ip = {
-    description = "Allow the home IP (orchard.qwt.ch) on mc.qwt.ch without login";
-    after = [ "network-online.target" ];
-    wants = [ "network-online.target" ];
-    serviceConfig.Type = "oneshot";
-    path = with pkgs; [ getent gawk gnugrep coreutils systemd ];
-    script = ''
-      ip="$(getent ahostsv4 orchard.qwt.ch | awk 'NR == 1 { print $1 }')"
-      if ! grep -qE '^([0-9]{1,3}\.){3}[0-9]{1,3}$' <<<"$ip"; then
-        echo "could not resolve orchard.qwt.ch, keeping the previous address" >&2
-        exit 0
-      fi
-
-      mkdir -p ${homeIpDir}
-      new="allow $ip;"
-      if [ "$(cat ${homeIpDir}/home.conf 2>/dev/null)" != "$new" ]; then
-        echo "$new" > ${homeIpDir}/home.conf
-        echo "home IP is now $ip"
-        systemctl try-reload-or-restart nginx.service
-      fi
-    '';
-  };
-  systemd.timers.nginx-home-ip = {
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnBootSec = "1min";
-      OnUnitActiveSec = "5min";
-    };
-  };
-
   # Hourly local snapshots, for rolling back. restic only stores changed chunks
   # of the region files, so this grows slowly. Only two weeks are kept here:
   # every snapshot is copied to cranium each night and kept there for good
-  # (backup.nix), which is also the material for timelapses.
+  # (./backup.nix), which is also the material for timelapses.
   # Restore: sudo restic -r /persist/backups/minecraft \
   #   -p /persist/backups/minecraft-restic.password snapshots / restore
   services.restic.backups.minecraft = {
