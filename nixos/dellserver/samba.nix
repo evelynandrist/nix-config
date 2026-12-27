@@ -71,5 +71,6 @@ in {
     '';
   };
 
+  # On the home network too: the scanner cannot do WireGuard.
   networking.firewall.allowedTCPPorts = [ 445 ];
 }

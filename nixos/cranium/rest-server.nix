@@ -26,5 +26,8 @@ in {
 
   systemd.services.restic-rest-server.unitConfig.RequiresMountsFor = [ dataDir ];
 
-  networking.firewall.allowedTCPPorts = [ 30080 ];
+  overlay.accept = {
+    packardserver = [ 30080 ];
+    nixpad = [ 30080 ];
+  };
 }

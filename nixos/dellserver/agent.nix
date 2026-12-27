@@ -1,7 +1,7 @@
 # Agent workspace: T3 Code with Claude Code, run as the user `agent`.
 #
-# Reached as https://t3.internal.qwt.ch through nginx on packardserver (LAN
-# and VPN only). Nothing else may connect: the port is open for
+# Reached as https://t3.internal.qwt.ch through nginx on packardserver (only
+# over the WireGuard overlay). Nothing else may connect: the port is open for
 # packardserver alone. Every browser and phone pairs once, sessions last 30
 # days (t3code 0.1.14).
 #
@@ -303,12 +303,8 @@ in {
     true
   '';
 
-  # allowedTCPPorts cannot restrict by source, as in paperless.nix. T3
-  # itself, and the dev servers that nginx on packardserver serves: 3000 to
+  # T3 itself, and the dev servers that nginx on packardserver serves: 3000 to
   # 3002 as rimon, rimon2 and rimon3.internal.qwt.ch, 3010 to 3012 as their
   # -api and 3020 to 3022 as their -walter names.
-  networking.firewall.extraCommands = lib.concatMapStrings (p: ''
-    iptables -A nixos-fw -p tcp -s packardserver.internal.qwt.ch --dport ${toString p} -j nixos-fw-accept
-  '') nginxPorts;
   overlay.accept.packardserver = nginxPorts;
 }

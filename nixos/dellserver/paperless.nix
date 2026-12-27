@@ -1,7 +1,7 @@
 # Paperless-ngx: the document archive.
 #
 # Reached as https://paperless.internal.qwt.ch through nginx on
-# packardserver (LAN and VPN only). Nothing else may connect: the port is
+# packardserver (WireGuard overlay only). Nothing else may connect: the port is
 # open for packardserver alone.
 #
 # State, all in /persist/data/paperless (in the nightly restic backup):
@@ -119,10 +119,5 @@ in {
     serviceConfig.BindReadOnlyPaths = promptOverlay;
   });
 
-  # allowedTCPPorts cannot restrict by source, hence the hand-written rule.
-  # The name comes from /etc/hosts (../common/lan-hosts.nix).
-  networking.firewall.extraCommands = ''
-    iptables -A nixos-fw -p tcp -s packardserver.internal.qwt.ch --dport ${toString port} -j nixos-fw-accept
-  '';
   overlay.accept.packardserver = [ port ];
 }

@@ -1,6 +1,8 @@
-# Names of the machines on the home LAN. Their addresses are in machines.nix.
+# Names of the machines at home. They point into the WireGuard overlay
+# (overlay.nix), only the printer, which is no member, has its LAN address.
+# The addresses are in machines.nix.
 #
-# Not imported by default: only hosts that live on the LAN import this file
+# Not imported by default: only members of the overlay import this file
 # (nixserver is outside and uses public names only).
 #
 # The same names exist as public Cloudflare records (<name>.internal.qwt.ch,
@@ -8,11 +10,14 @@
 # the servers find each other without Cloudflare or the internet, and nginx
 # and the mounts come up after a power cut.
 #
-# Naming rule: x.qwt.ch is public, x.internal.qwt.ch is LAN and VPN only.
+# The document scanner cannot do WireGuard and knows dellserver by name. The
+# router has a DNS entry of its own for that one, with the LAN address.
+#
+# Naming rule: x.qwt.ch is public, x.internal.qwt.ch is overlay only.
 { lib, ... }:
 let
   domain = "internal.qwt.ch";
-  machines = lib.mapAttrs (_: m: m.lan)
+  machines = lib.mapAttrs (_: m: m.overlay or m.lan)
     (lib.filterAttrs (_: m: m ? lan) (import ./machines.nix).machines);
   # Old names that still point at a machine. The NAS ran TrueNAS under the
   # name truenas, which things outside this repo may still use.

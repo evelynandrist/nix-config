@@ -14,7 +14,8 @@ in {
     ProgramArguments = [ "/opt/homebrew/opt/ollama/bin/ollama" "serve" ];
     EnvironmentVariables = {
       HOME = home;
-      # reachable from home assistant on the LAN
+      # for home assistant and paperless; overlay.nix closes the port on the
+      # home network
       OLLAMA_HOST = "0.0.0.0:11434";
       OLLAMA_FLASH_ATTENTION = "1";
       # halves KV cache memory at negligible quality loss

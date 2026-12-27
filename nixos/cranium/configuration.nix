@@ -10,14 +10,15 @@
 #
 # The host keeps the TrueNAS's address, 192.168.1.56, which the CO2 sensor
 # has built in (../common/fixed-address.nix), and its ports (Immich 30041,
-# Jellyfin 30013, rest-server 30080), so the other hosts reach it as before,
-# under the old name truenas.internal.qwt.ch too (../common/lan-hosts.nix).
+# Jellyfin 30013, rest-server 30080). They are open in the WireGuard overlay
+# only; the home network gets ssh and the sensor's port. This host is also
+# the overlay's way in from outside (../common/overlay.nix).
 #
 #   pools.nix           the two ZFS pools: import, mounts, scrubs, snapshots
 #   pool-access.nix     who may read and write what on the pools, and why
 #                       nothing here changes owners or modes there
-#   immich.nix, jellyfin.nix, rest-server.nix, mosquitto.nix, samba.nix,
-#   wg-easy.nix         one file per service, each says what it needs from
+#   immich.nix, jellyfin.nix, rest-server.nix, mosquitto.nix, samba.nix
+#                       one file per service, each says what it needs from
 #                       the TrueNAS at the cutover
 #
 # App state lives in /persist on the NVMe, copied from the TrueNAS's
@@ -50,7 +51,6 @@
     ./rest-server.nix
     ./mosquitto.nix
     ./samba.nix
-    ./wg-easy.nix
   ];
 
   networking.hostName = "cranium";
@@ -129,8 +129,8 @@
 
   networking.firewall.allowedTCPPorts = [ 22 ];
 
-  # What the phone reaches behind this host, the overlay's way in from
-  # outside. nixpad reaches everything (../common/machines.nix), the iPad
-  # only uses the Share here.
+  # What the phone reaches behind this host. Its backup comes here over ssh.
+  # nixpad reaches everything (../common/machines.nix), the iPad
+  # only the shares here (samba.nix).
   overlay.forward.phone = [{ to = "packardserver"; ports = [ 80 443 ]; }];
 }
