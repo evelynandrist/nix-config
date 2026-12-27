@@ -238,7 +238,10 @@
 
   services.udev.packages = [
     pkgs.openocd
-    pkgs.platformio-core.udev
+    # TEMP(flake-update): platformio-core pins marshmallow 3, which does
+    # not build with flit-core 4 in nixos-unstable; master dropped the pin.
+    # Put back `pkgs.platformio-core.udev` once that builds.
+    pkgs.master.platformio-core.udev
     pkgs.yubikey-personalization
   ];
 

@@ -11,7 +11,16 @@ in {
     configDir = "${configDir}";
     # not using the module default (overrideAttrs doInstallCheck = false), that misses
     # the binary cache and rebuilds home-assistant locally. the plain package is cached.
-    package = pkgs.home-assistant;
+    package = pkgs.home-assistant.override {
+      # TEMP(flake-update): aiopyarr's tests (sonarr, radarr) do not run
+      # with the pytest-asyncio of home-assistant's Python set, which is
+      # too old for pytest 9.2. The library itself is fine. Put back
+      # `package = pkgs.home-assistant;` once aiopyarr builds without
+      # this. home-assistant itself still comes from the cache.
+      packageOverrides = _: prev: {
+        aiopyarr = prev.aiopyarr.overridePythonAttrs { doCheck = false; };
+      };
+    };
     extraPackages = ps: with ps; [
       openai
       pysabnzbd
