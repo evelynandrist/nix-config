@@ -33,6 +33,8 @@ let
     koito = 4110;
     koito-gf = 4111;
   };
+  # what nginx on packardserver reaches here
+  nginxPorts = [ navidromePort ] ++ lib.attrValues koitos;
   passwords = {
     navidrome = "music/navidrome_password";
     koito = "music/koito_password";
@@ -129,5 +131,6 @@ in {
 
   networking.firewall.extraCommands = lib.concatMapStrings (port: ''
     iptables -A nixos-fw -p tcp -s packardserver.internal.qwt.ch --dport ${toString port} -j nixos-fw-accept
-  '') ([ navidromePort ] ++ lib.attrValues koitos);
+  '') nginxPorts;
+  overlay.accept.packardserver = nginxPorts;
 }
