@@ -19,8 +19,8 @@ let
         [ cloudflareIPv4s cloudflareIPv6s ]);
 in {
   # vault, books and the webmail are reached directly, budget and search
-  # through Cloudflare. Left open on purpose: Minecraft (mc, voice.mc) and
-  # the rickroll (rr, holysnit.ch). Mail itself (SMTP, IMAP) does not go
+  # through Cloudflare. Left open on purpose: the rickroll (rr,
+  # holysnit.ch). Mail itself (SMTP, IMAP) does not go
   # through nginx and stays open to every country.
   hardening.geoBlock = {
     sites = [ "vault.qwt.ch" "books.qwt.ch" "mail.andrist.dev" ];

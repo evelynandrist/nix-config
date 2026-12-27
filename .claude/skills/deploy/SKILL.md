@@ -1,6 +1,6 @@
 ---
 name: deploy
-description: Get a nix-config change onto a host - build, push a branch, hand Evelyn the link that opens the pull request with the test-deploy label, test-deploy it, check the result. Use whenever a change in this repo should be tried on or shipped to dellserver, packardserver, cranium or nixserver.
+description: Get a nix-config change onto a host - build, push a branch, hand Evelyn the link that opens the pull request with the test-deploy label, test-deploy it, check the result. Use whenever a change in this repo should be tried on or shipped to dellserver, packardserver, precisionserver, cranium or nixserver.
 ---
 
 # Deploying a nix-config change
@@ -47,7 +47,7 @@ look can be tried in a VM first (skill `rice-vm`).
 5. **Test-deploy.**
 
    ```sh
-   ssh <host> sudo agent-test-deploy <number>     # packardserver, cranium, nixserver.qwt.ch
+   ssh <host> sudo agent-test-deploy <number>     # packardserver, precisionserver, cranium, nixserver.qwt.ch
    sudo agent-test-deploy <number>                # dellserver itself
    ```
 
@@ -73,7 +73,7 @@ look can be tried in a VM first (skill `rice-vm`).
 - **dellserver**: a change to the `t3code` unit restarts T3, and with it
   this session. The turn stops and waits for Resume. Tell Evelyn before,
   and say in the same message what you will check afterwards.
-- **nixserver**: a change to the Minecraft server restarts it and kicks
+- **precisionserver**: a change to the Minecraft server restarts it and kicks
   everyone. Check who is online first (skill `obstgarten`) and ask.
 - A reboot or the 04:00 upgrade returns a test-deployed host to main. An
   unmerged change is gone the next morning.

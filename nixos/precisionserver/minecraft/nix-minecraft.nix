@@ -7,7 +7,18 @@
     eula = true;
     dataDir = "/persist/data/minecraft-servers";
 
-    # Old servers, not in use at the moment. The new family server is in ./minecraft.nix
+    # The console: a pipe for commands, the journal for the output. Not tmux:
+    # a tmux server can make whoever connects to it run a program, so a
+    # hacked Minecraft server would get the agent's account, and root through
+    # the hourly backup. The pipe is not in /run/minecraft, which belongs to
+    # the server: it could put a link there and have root write elsewhere.
+    managementSystem = {
+      tmux.enable = false;
+      systemd-socket.enable = true;
+      systemd-socket.stdinSocket.path = name: "/run/minecraft-console/${name}.stdin";
+    };
+
+    # Old servers, not in use at the moment. The new family server is in ./default.nix
     servers = {
 #      "TheTransAgenda" = {
 #	enable = false;

@@ -1,6 +1,6 @@
 # precisionserver: a used Dell Precision 5760 (i7-11850H, 32 GB, RTX A2000
-# Mobile) for the homelab. For now the base of dellserver without its
-# services; T3 Code and related work will probably move here later.
+# Mobile) for the homelab. Runs the Minecraft server (./minecraft), closed
+# off from the rest; T3 Code and related work will probably move here later.
 #
 # Firmware password unknown and Secure Boot on: how it boots anyway is in
 # secureboot.nix.
@@ -43,6 +43,7 @@
     ./userconfig.nix
     ./secureboot.nix
     ./wifi-roam.nix
+    ./minecraft
   ];
 
   networking.hostName = "precisionserver";
