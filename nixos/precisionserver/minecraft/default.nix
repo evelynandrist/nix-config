@@ -445,11 +445,8 @@ in {
   networking.firewall.allowedUDPPorts = [ 19132 svcPort ];
   networking.firewall.allowedTCPPorts = [ 19132 ];
 
-  # The map and the voice page, for nginx on packardserver only.
-  # allowedTCPPorts cannot restrict by source.
-  networking.firewall.extraCommands = lib.concatMapStrings (p: ''
-    iptables -A nixos-fw -p tcp -s packardserver.internal.qwt.ch --dport ${toString p} -j nixos-fw-accept
-  '') [ mapPort svgPort ];
+  # The map and the voice page, for nginx on packardserver only
+  overlay.accept.packardserver = [ mapPort svgPort ];
 
   # Pick up new Geyser/Floodgate builds every night
   systemd.services."minecraft-${name}-nightly-restart" = {

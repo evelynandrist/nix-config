@@ -16,11 +16,12 @@
       lib.concatMapStrings (ip: "allow ${ip};\n")
 	(lib.strings.splitString "\n" (builtins.readFile "${cloudflareIPv6s}"));
 
-    # Sites under internal.qwt.ch: LAN and VPN only. nginx also answers on
+    # Sites under internal.qwt.ch: only through the WireGuard overlay
+    # (../common/overlay.nix). nginx also answers on the home network and on
     # the public address, so without the allow/deny anyone who guesses a name
     # gets in. Names without a site here end up at the catch-all below (the
     # wildcard record sends all of *.internal.qwt.ch to this host).
-    internalRanges = [ "192.168.1.0/24" (import ../common/machines.nix).overlay.range ];
+    overlayRange = (import ../common/machines.nix).overlay.range;
     internalSite = { upstream, websockets ? false, extraConfig ? "" }: {
       useACMEHost = "internal.qwt.ch";
       forceSSL = true;
@@ -29,7 +30,7 @@
         proxyWebsockets = websockets;
       };
       extraConfig = ''
-        ${lib.concatMapStrings (range: "allow ${range};\n") internalRanges}
+        allow ${overlayRange};
         deny all;
         ${extraConfig}
       '';

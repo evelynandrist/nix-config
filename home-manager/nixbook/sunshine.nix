@@ -64,7 +64,7 @@
     # Sunshine configuration options
     min_threads = 2
     port = 47989
-    csrf_allowed_origins = https://nixbook.local:47990
+    csrf_allowed_origins = https://nixbook.internal.qwt.ch:47990
   '';
 
   home.file.".config/sunshine/apps.json".text = builtins.toJSON {

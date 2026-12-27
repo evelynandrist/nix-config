@@ -129,8 +129,5 @@ in {
       mode = "0700";
     }) ([ "navidrome" ] ++ lib.attrNames koitos);
 
-  networking.firewall.extraCommands = lib.concatMapStrings (port: ''
-    iptables -A nixos-fw -p tcp -s packardserver.internal.qwt.ch --dport ${toString port} -j nixos-fw-accept
-  '') nginxPorts;
   overlay.accept.packardserver = nginxPorts;
 }

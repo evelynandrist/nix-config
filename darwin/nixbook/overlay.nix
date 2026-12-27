@@ -7,7 +7,13 @@
 # wireguard-go stays in the foreground, and launchd restarts the whole thing
 # when it dies or the config changes.
 #
+# It also closes the ports of Ollama (ollama.nix) and Sunshine
+# (home-manager/nixbook/sunshine.nix) to everything but the overlay and the
+# Mac itself. macOS's own firewall only knows programs, not networks, so this
+# is pf.
+#
 # Log: /var/log/overlay.log    Status: sudo wg show
+#                                      sudo pfctl -a com.apple/homelab -s rules
 { inputs, config, lib, pkgs, ... }:
 let
   net = import ../../nixos/common/overlay-peers.nix {
@@ -22,6 +28,9 @@ let
     Endpoint = ${peer.endpoint}
     PersistentKeepalive = 25
   '') net.peers);
+
+  # Ollama, and all of Sunshine's, TCP and UDP
+  overlayOnly = "proto { tcp, udp } from any to any port { 11434, 47984:48010 }";
 in {
   imports = [ inputs.sops-nix.darwinModules.sops ];
 
@@ -65,7 +74,25 @@ in {
       ifconfig "$port" mtu 1420 up
       route -q -n add -inet ${net.range} -interface "$port"
       echo "$(date '+%F %T') up on $port"
-      wait $tunnel
+
+      # The system pf.conf evaluates every anchor under com.apple/, in
+      # alphabetical order: this one before ipad-share, which lets the iPad
+      # reach the Mac. A failure here must not take the tunnel down. A system
+      # service that reloads pf drops the rules, hence the loop.
+      anchor=com.apple/homelab
+      while kill -0 $tunnel 2>/dev/null; do
+        if ! pfctl -a "$anchor" -s rules 2>/dev/null | grep -q "on $port "; then
+          echo "$(date '+%F %T') loading the firewall rules"
+          pfctl -a "$anchor" -f - <<RULES || true
+      pass in quick on { lo0, $port } ${overlayOnly}
+      block in quick ${overlayOnly}
+      RULES
+        fi
+        if ! pfctl -s info 2>/dev/null | grep -q 'Status: Enabled'; then
+          pfctl -E || true
+        fi
+        sleep 5
+      done
     '';
     path = [ pkgs.wireguard-go pkgs.wireguard-tools "/usr/bin" "/bin" "/usr/sbin" "/sbin" ];
     serviceConfig = {

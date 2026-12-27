@@ -45,5 +45,8 @@ in {
 
   environment.persistence."/persist".directories = [ "/var/lib/jellyfin" ];
 
-  networking.firewall.allowedTCPPorts = [ 30013 ];
+  overlay.accept = {
+    packardserver = [ 30013 ];
+    nixpad = [ 30013 ];
+  };
 }

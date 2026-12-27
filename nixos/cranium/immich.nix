@@ -60,7 +60,6 @@ in {
     enable = true;
     host = "0.0.0.0";
     port = 30041;
-    openFirewall = true;
     mediaLocation = library;
     # NVENC. The nvidia device files only exist once the driver has
     # loaded, so all devices.
@@ -68,6 +67,11 @@ in {
     machine-learning.enable = false;
     # 127.0.0.1, not the module's localhost, which may resolve to ::1
     environment.IMMICH_MACHINE_LEARNING_URL = lib.mkForce "http://127.0.0.1:${toString mlPort}";
+  };
+
+  overlay.accept = {
+    packardserver = [ 30041 ];
+    nixpad = [ 30041 ];
   };
 
   # PostgreSQL 18, as on the TrueNAS: the default here would be the one of
@@ -109,8 +113,8 @@ in {
   environment.persistence."/persist".directories = [
     "/var/lib/postgresql"
     mlCache
-    # podman's images, so the VPN comes up after a reboot without the
-    # internet (wg-easy.nix)
+    # podman's images, so the machine learning comes up after a reboot
+    # without the internet
     "/var/lib/containers"
   ];
 }

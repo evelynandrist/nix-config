@@ -57,5 +57,7 @@ in {
     mode = "0700";
   }];
 
-  networking.firewall.allowedTCPPorts = [ 1883 8081 ];
+  # On the home network too: the sensor cannot do WireGuard.
+  networking.firewall.allowedTCPPorts = [ 1883 ];
+  overlay.accept.nixpad = [ 8081 ];
 }

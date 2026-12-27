@@ -85,5 +85,5 @@ in {
     '') accounts);
   };
 
-  networking.firewall.allowedTCPPorts = [ 445 ];
+  overlay.accept = lib.genAttrs [ "packardserver" "nixpad" "ipad" ] (_: [ 445 ]);
 }
