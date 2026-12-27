@@ -43,7 +43,7 @@ in {
   sops.secrets = lib.mapAttrs' (_: secret: lib.nameValuePair secret { }) passwords;
   sops.templates = lib.mapAttrs' (name: secret: lib.nameValuePair "${name}.env" {
     content = ''
-      ${if name == "navidrome" then "ND_DEVAUTOCREATEADMINPASSWORD" else "KOITO_DEFAULT_PASSWORD"}=${config.sops.placeholder.${secret}}
+      ${if name == "navidrome" then "ND_DEVAUTOCREATEADMINPASSWORD" else "KOITO_DEFAULT_PASSWORD"}='${config.sops.placeholder.${secret}}'
     '';
   }) passwords;
 

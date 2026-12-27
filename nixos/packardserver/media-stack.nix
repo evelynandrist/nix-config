@@ -92,11 +92,11 @@ in {
     "music/slskd_api_key"
   ] (_: { });
   sops.templates."slskd.env".content = ''
-    SLSKD_SLSK_USERNAME=${config.sops.placeholder."music/soulseek_username"}
-    SLSKD_SLSK_PASSWORD=${config.sops.placeholder."music/soulseek_password"}
+    SLSKD_SLSK_USERNAME='${config.sops.placeholder."music/soulseek_username"}'
+    SLSKD_SLSK_PASSWORD='${config.sops.placeholder."music/soulseek_password"}'
     SLSKD_USERNAME=admin
-    SLSKD_PASSWORD=${config.sops.placeholder."music/slskd_password"}
-    SLSKD_API_KEY=${config.sops.placeholder."music/slskd_api_key"}
+    SLSKD_PASSWORD='${config.sops.placeholder."music/slskd_password"}'
+    SLSKD_API_KEY='${config.sops.placeholder."music/slskd_api_key"}'
   '';
   environment.persistence."/persist".directories = [
     { directory = "/var/lib/slskd"; user = "slskd"; inherit group; mode = "0750"; }
