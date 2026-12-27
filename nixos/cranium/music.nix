@@ -42,6 +42,13 @@ let
   };
   envFile = name: config.sops.templates."${name}.env".path;
 in {
+  # TEMP(flake-update): nixpkgs marks koito 0.3.2 insecure (CVE-2026-72591:
+  # a logged-in user can make the server fetch any URL) and there is no
+  # fixed version yet. Accepted: each Koito has one account, behind the
+  # login gate. Delete this once nixpkgs has a koito without the CVE; the
+  # exact version makes the build fail when koito changes.
+  nixpkgs.config.permittedInsecurePackages = [ "koito-0.3.2" ];
+
   sops.secrets = lib.mapAttrs' (_: secret: lib.nameValuePair secret { }) passwords;
   sops.templates = lib.mapAttrs' (name: secret: lib.nameValuePair "${name}.env" {
     content = ''
