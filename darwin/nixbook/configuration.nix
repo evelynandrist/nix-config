@@ -18,6 +18,7 @@
     ./homebrew.nix
     ./defaults.nix
     ./ollama.nix
+    ./ipad-share.nix
   ];
 
   networking.hostName = "nixbook";
