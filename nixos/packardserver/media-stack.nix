@@ -33,6 +33,13 @@ in {
     group = "${group}";
   };
 
+  # music, into Media/Music
+  services.lidarr = {
+    enable = true;
+    dataDir = "${dataDir}/lidarr";
+    group = "${group}";
+  };
+
   services.seerr = {
     enable = true;
     configDir = "${dataDir}/jellyseerr";

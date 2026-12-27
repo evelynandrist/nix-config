@@ -86,6 +86,7 @@
       };
       "sonarr.internal.qwt.ch" = internalSite { upstream = "http://127.0.0.1:8989"; };
       "radarr.internal.qwt.ch" = internalSite { upstream = "http://127.0.0.1:7878"; };
+      "lidarr.internal.qwt.ch" = internalSite { upstream = "http://127.0.0.1:8686"; };
       "jellyseerr.qwt.ch" = {
 	enableACME = true;
 	forceSSL = true;
