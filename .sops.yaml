@@ -66,3 +66,7 @@ creation_rules:
           - *primary
         age:
           - *nixbook
+  - path_regex: secrets/overlay/(phone|ipad).yaml$
+    key_groups:
+      - pgp:
+          - *primary
