@@ -11,6 +11,10 @@ let
   address = (import ./machines.nix).machines.${config.networking.hostName}.lan;
 in {
   networking.networkmanager.enable = true;
+  # Otherwise NetworkManager makes up a DHCP connection for a cable it has no
+  # profile for yet, and at its first start that is before the one below
+  # exists. The host then stays on whatever address the router gives it.
+  networking.networkmanager.settings.main.no-auto-default = "*";
   networking.networkmanager.ensureProfiles.profiles.cable = {
     connection = {
       id = "cable";
