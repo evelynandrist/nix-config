@@ -1,4 +1,4 @@
-{ config, lib, pkgs, ... }: {
+{ config, lib, options, pkgs, ... }: {
   services.nginx =
   let
     cloudflareIPv4s = builtins.fetchurl {
@@ -37,6 +37,12 @@
     };
   in {
     enable = true;
+    # gixy's stale_dns_cache wants a resolver and a variable in every
+    # proxy_pass with a host name. The hosts proxied to keep their
+    # addresses (../common/lan-hosts.nix), so nginx resolves them once at
+    # start, as it always did.
+    checkConfig.skips =
+      options.services.nginx.checkConfig.skips.default ++ [ "stale_dns_cache" ];
     recommendedProxySettings = true;
     recommendedTlsSettings = true;
     virtualHosts = {

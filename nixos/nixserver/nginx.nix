@@ -49,11 +49,6 @@ in {
       };
       "holysnit.ch" = {
 	globalRedirect = "rr.qwt.ch";
-	extraConfig = ''
-	  ${allowCloudflareIPv4s}
-	  ${allowCloudflareIPv6s}
-	  deny all; # block all remaining ips
-	'';
       };
       "budget.qwt.ch" = {
 	locations."/" = {
