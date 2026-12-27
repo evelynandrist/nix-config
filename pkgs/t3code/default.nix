@@ -8,23 +8,6 @@
 # `override`; those only change the wrapper, not the long build.
 { pkgs, lib, inputs }:
 let
-  # TEMP(flake-update): t3code from NixOS/nixpkgs#589125 while nixpkgs is
-  # behind it. The newer of the two wins, so nixpkgs takes over by itself
-  # once a flake update brings 0.1.17 or later. From then on this, the
-  # 0.1.17 override below and the input nixpkgs-t3code in flake.nix are
-  # unused: delete them.
-  t3codePinned = (import inputs.nixpkgs-t3code {
-    system = pkgs.stdenv.hostPlatform.system;
-    config.allowUnfree = true;
-  }).t3code;
-  t3codeNewest =
-    if lib.versionOlder pkgs.t3code.version t3codePinned.version
-    then t3codePinned else pkgs.t3code;
-  # TEMP(flake-update): t3code 0.1.17 on top of the pull request's 0.1.16,
-  # and only on an older t3code. 0.1.17 opens pull requests whose checks a
-  # fine-grained token cannot read (pingdotgg/t3code#22987), so that patch
-  # is gone, and the patches below are rebased on it. Its Rust lockfiles
-  # are the 0.1.16 ones, so only these two hashes change.
   # TEMP(flake-update): Jira with a scoped API token (see the header of
   # nixos/dellserver/agent.nix). The patch looks up the site's cloud id
   # once and sends the API requests to
@@ -70,17 +53,7 @@ let
   # loads it again when it changes: the wallpaper's colours on nixpad
   # (home-manager/nixpad/theme/t3.nix). T3's own themes cannot do this: the
   # app takes them only from a T3 server on the same machine.
-  t3codeUnwrapped = t3codeNewest.unwrapped.overrideAttrs (old:
-    lib.optionalAttrs (lib.versionOlder old.version "0.1.17") {
-      version = "0.1.17";
-      src = old.src.override {
-        tag = "v0.1.17";
-        hash = "sha256-S9Rq49GulW3bryT66IfT1wvAtw5zswnT8JvfPwgxazM=";
-      };
-      pnpmDeps = old.pnpmDeps.overrideAttrs {
-        outputHash = "sha256-/OnlJ15FHNm53qjSpTW5l8007olKp5cAuJ18dk6VAzI=";
-      };
-    } // {
+  t3codeUnwrapped = pkgs.t3code.unwrapped.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
       ./jira-scoped-token.patch
       ./jira-jql-search.patch
@@ -92,4 +65,4 @@ let
       ./desktop-user-css.patch
     ];
   });
-in t3codeNewest.override { t3code-unwrapped = t3codeUnwrapped; }
+in pkgs.t3code.override { t3code-unwrapped = t3codeUnwrapped; }

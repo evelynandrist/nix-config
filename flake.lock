@@ -426,22 +426,6 @@
         "type": "github"
       }
     },
-    "nixpkgs-t3code": {
-      "locked": {
-        "lastModified": 1797112308,
-        "narHash": "sha256-UtV3eZa68OjTlDBPnscP4OF9dl9UUHWoz6ehQlk/1YI=",
-        "owner": "nixos",
-        "repo": "nixpkgs",
-        "rev": "4c57be71daa852a5834c06c25f056ea680aa8556",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nixos",
-        "repo": "nixpkgs",
-        "rev": "4c57be71daa852a5834c06c25f056ea680aa8556",
-        "type": "github"
-      }
-    },
     "nixpkgs_2": {
       "locked": {
         "lastModified": 1769461804,
@@ -592,7 +576,6 @@
         "nixpkgs": "nixpkgs_4",
         "nixpkgs-24-05": "nixpkgs-24-05",
         "nixpkgs-master": "nixpkgs-master",
-        "nixpkgs-t3code": "nixpkgs-t3code",
         "nixvim": "nixvim",
         "nur": "nur",
         "simple-nixos-mailserver": "simple-nixos-mailserver",
