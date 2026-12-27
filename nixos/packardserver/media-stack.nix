@@ -2,6 +2,23 @@
 let
   dataDir = "/persist/data/media-stack";
   group = "mediastack";
+
+  # Tubifarry, a Lidarr plugin: Soulseek (through slskd below) and YouTube as
+  # sources for what usenet does not have. Someone else's program, not from
+  # nixpkgs, running inside Lidarr, so it is pinned here. It has to be built
+  # for the .NET of nixpkgs' Lidarr (net8.0). To update it, change it here:
+  # it downloads its newest release at every start of Lidarr, but the next
+  # start puts this one back before anything is loaded (preStart below).
+  tubifarry = pkgs.fetchzip {
+    url = "https://github.com/TypNull/Tubifarry/releases/download/v2.4.0/Tubifarry-v2.4.0.net8.0.zip";
+    hash = "sha256-x/oRAfrCb++mS3kbIe/eRzgHRIk43U9taoxQykL5aJ8=";
+    stripRoot = false;
+  };
+  tubifarryDir = "${dataDir}/lidarr/plugins/TypNull/Tubifarry";
+
+  # Lidarr moves finished music from here into Media/Music
+  soulseekDir = "${dataDir}/soulseek";
+  youtubeDir = "${dataDir}/youtube";
 in {
   # imports = [ ./bitthief.nix ];
 
@@ -32,6 +49,61 @@ in {
     dataDir = "${dataDir}/radarr";
     group = "${group}";
   };
+
+  # music, into Media/Music
+  services.lidarr = {
+    enable = true;
+    dataDir = "${dataDir}/lidarr";
+    group = "${group}";
+  };
+  systemd.services.lidarr = {
+    # for YouTube; the plugin would download its own
+    path = [ pkgs.ffmpeg-headless ];
+    # Copied, not linked: the plugin keeps its settings next to itself.
+    preStart = ''
+      mkdir -p ${tubifarryDir}
+      rm -f ${tubifarryDir}/Lidarr.Plugin.*
+      install -m 0644 ${tubifarry}/Lidarr.Plugin.Tubifarry.* ${tubifarryDir}/
+    '';
+  };
+
+  # Soulseek. It shares nothing: uploading copyrighted music is what is not
+  # allowed here, downloading it is. Some users refuse those who share
+  # nothing; music that may be shared (Evelyn's dad's own, Creative Commons)
+  # would go into shares.directories, never the folders of this file.
+  services.slskd = {
+    enable = true;
+    domain = null; # the site is in nginx.nix
+    group = "${group}";
+    environmentFile = config.sops.templates."slskd.env".path;
+    settings = {
+      directories.downloads = soulseekDir;
+      shares.directories = [ ];
+    };
+  };
+  systemd.services.slskd = {
+    # Lidarr, in the same group, moves the files away
+    serviceConfig.UMask = "0002";
+  };
+
+  # A Soulseek account is made by logging in with a name nobody has, so there
+  # is nothing to register. The API key is the one Lidarr gets.
+  sops.secrets = lib.genAttrs [
+    "music/soulseek_username"
+    "music/soulseek_password"
+    "music/slskd_password"
+    "music/slskd_api_key"
+  ] (_: { });
+  sops.templates."slskd.env".content = ''
+    SLSKD_SLSK_USERNAME='${config.sops.placeholder."music/soulseek_username"}'
+    SLSKD_SLSK_PASSWORD='${config.sops.placeholder."music/soulseek_password"}'
+    SLSKD_USERNAME=admin
+    SLSKD_PASSWORD='${config.sops.placeholder."music/slskd_password"}'
+    SLSKD_API_KEY='${config.sops.placeholder."music/slskd_api_key"}'
+  '';
+  environment.persistence."/persist".directories = [
+    { directory = "/var/lib/slskd"; user = "slskd"; inherit group; mode = "0750"; }
+  ];
 
   services.seerr = {
     enable = true;
@@ -71,5 +143,7 @@ in {
   systemd.tmpfiles.rules = [
       "d '${dataDir}/jellyseerr' 0770 root ${group} - -"
       "d '${dataDir}/sabnzbd' 0700 sabnzbd ${group} - -"
+      "d '${soulseekDir}' 2770 slskd ${group} - -"
+      "d '${youtubeDir}' 2770 lidarr ${group} - -"
   ];
 }

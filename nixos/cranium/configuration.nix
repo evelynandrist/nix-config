@@ -16,8 +16,9 @@
 #   pools.nix           the two ZFS pools: import, mounts, scrubs, snapshots
 #   pool-access.nix     who may read and write what on the pools, and why
 #                       nothing here changes owners or modes there
-#   immich.nix, jellyfin.nix, rest-server.nix, mosquitto.nix, samba.nix,
-#   wg-easy.nix         one file per service, each says what it needs from
+#   immich.nix, jellyfin.nix, music.nix, rest-server.nix, mosquitto.nix,
+#   samba.nix, wg-easy.nix
+#                       one file per service, each says what it needs from
 #                       the TrueNAS at the cutover
 #
 # App state lives in /persist on the NVMe, copied from the TrueNAS's
@@ -47,6 +48,7 @@
     ./pool-access.nix
     ./immich.nix
     ./jellyfin.nix
+    ./music.nix
     ./rest-server.nix
     ./mosquitto.nix
     ./samba.nix
