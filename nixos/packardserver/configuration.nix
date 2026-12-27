@@ -17,6 +17,7 @@
     ./hardware-configuration.nix
 
     ./nginx.nix
+    ./minecraft.nix
     ./media-stack.nix
     ./home-assistant
     ./backup.nix

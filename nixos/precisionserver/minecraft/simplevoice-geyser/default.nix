@@ -8,8 +8,8 @@
 # After changing src or the patch, refresh the Gradle dependency lock (run
 # from the repo root, the script writes ./deps.json next to this file):
 #   nix build --impure -o /tmp/svg-deps --expr \
-#     '((builtins.getFlake (toString ./.)).nixosConfigurations.nixserver.pkgs.callPackage
-#        ./nixos/nixserver/simplevoice-geyser { }).mitmCache.updateScript' && /tmp/svg-deps
+#     '((builtins.getFlake (toString ./.)).nixosConfigurations.precisionserver.pkgs.callPackage
+#        ./nixos/precisionserver/minecraft/simplevoice-geyser { }).mitmCache.updateScript' && /tmp/svg-deps
 {
   lib,
   stdenv,

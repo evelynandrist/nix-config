@@ -1,20 +1,21 @@
 ---
 name: obstgarten
-description: Rules and gotchas for working on the "obstgarten" Minecraft server (Paper + Geyser) on nixserver - console access, what needs asking first, which files are overwritten on start. Use whenever working on the Minecraft server, its plugins, or nixos/nixserver/minecraft.nix.
+description: Rules and gotchas for working on the "obstgarten" Minecraft server (Paper + Geyser) on precisionserver - console access, what needs asking first, which files are overwritten on start. Use whenever working on the Minecraft server, its plugins, or nixos/precisionserver/minecraft/.
 ---
 
 # Working on the obstgarten Minecraft server
 
 The family survival server. Everything about how it is built is in
-`nixos/nixserver/minecraft.nix`; read its comments first. This file only
-holds what the code cannot tell you.
+`nixos/precisionserver/minecraft/`; read the comments there first (the web
+pages are in `nixos/packardserver/minecraft.nix`). This file only holds what
+the code cannot tell you.
 
 ## Access
 
-- From dellserver: `ssh nixserver.qwt.ch '<command>'`, as `agent`.
-- From nixpad: `ssh nixserver '<command>'`, as Evelyn's user with the
-  YubiKey. Run `ssh -O check nixserver` first; if no connection is open,
-  ask her to run `ssh nixserver true` in a normal terminal. Don't retry
+- From dellserver: `ssh precisionserver '<command>'`, as `agent`.
+- From nixpad: `ssh precisionserver '<command>'`, as Evelyn's user with the
+  YubiKey. Run `ssh -O check precisionserver` first; if no connection is open,
+  ask her to run `ssh precisionserver true` in a normal terminal. Don't retry
   yourself, the touch prompt fails without a TTY.
 - Both users are in the group `minecraft`: the console, the data dir
   (`/persist/data/minecraft-servers/obstgarten`), the journal and
@@ -24,17 +25,15 @@ holds what the code cannot tell you.
 ## Console
 
 ```sh
-ssh nixserver.qwt.ch '
-  s=/run/minecraft/obstgarten.sock
-  tmux -S $s send-keys C-u "list" Enter
+ssh precisionserver '
+  echo "list" > /run/minecraft-console/obstgarten.stdin
   sleep 1
-  tmux -S $s capture-pane -p -S -40 | grep -v "^$" | tail -n 15
+  tail -n 15 /persist/data/minecraft-servers/obstgarten/logs/latest.log
 '
 ```
 
-- No leading `/`. `C-u` clears a half-typed line.
-- Never `tmux attach`: it blocks the shell.
-- The answer is also in `logs/latest.log`, often cleaner than the pane.
+- No leading `/`.
+- The pipe only exists while the server runs.
 
 The group gives the full console. What keeps the family's world safe is
 this list, so follow it:

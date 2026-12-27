@@ -21,8 +21,6 @@
     # ./archisteamfarm.nix
     ./mailserver.nix
     # ./mediawiki-legends.nix
-    ./nix-minecraft.nix
-    ./minecraft.nix
     ./actual-budget.nix
     ./backup.nix
 
@@ -77,11 +75,7 @@
     };
   };
 
-  users.users.${config.userConfig.username}.extraGroups = [ "network" "rfkill" "power" "wheel" "minecraft" ];
-  # The agent (../common/agent-access.nix) gets the Minecraft console and
-  # data dir too: full control of that server, without sudo. What it may
-  # do there without asking is in .claude/skills/obstgarten/SKILL.md.
-  users.users.agent.extraGroups = [ "minecraft" ];
+  users.users.${config.userConfig.username}.extraGroups = [ "network" "rfkill" "power" "wheel" ];
 
   virtualisation.docker.enable = true;
   virtualisation.docker.storageDriver = "btrfs";
@@ -89,6 +83,6 @@
 
   networking.firewall = {
     allowedTCPPorts = [ 22 80 81 443 ];
-    allowedUDPPorts = [ 2757 2759 19132 43001 ];
+    allowedUDPPorts = [ 2757 2759 43001 ];
   };
 }
