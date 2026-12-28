@@ -60,6 +60,9 @@ in {
       MusicFolder = music;
       BaseUrl = "https://music.qwt.ch";
       ListenBrainz.BaseURL = "http://127.0.0.1:${toString scrobblePort}/apis/listenbrainz/1/";
+      # The song's own cover first: where the songs of an artist lie in one
+      # folder, the folder.jpg next to them is a picture of the artist.
+      CoverArtPriority = "embedded, cover.*, folder.*, front.*, external";
       # Lidarr writes through Samba; should the watcher miss something
       Scanner.Schedule = "@every 24h";
     };

@@ -57,8 +57,10 @@ in {
     group = "${group}";
   };
   systemd.services.lidarr = {
-    # for YouTube; the plugin would download its own
-    path = [ pkgs.ffmpeg-headless ];
+    # For YouTube. The plugin would download its own ffmpeg. With Node.js it
+    # makes a visitor id; without, it sends an empty one, and YouTube answers
+    # "Sign in to confirm you're not a bot".
+    path = [ pkgs.ffmpeg-headless pkgs.nodejs-slim ];
     # Copied, not linked: the plugin keeps its settings next to itself.
     preStart = ''
       mkdir -p ${tubifarryDir}
