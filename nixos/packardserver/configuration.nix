@@ -19,6 +19,7 @@
     ./nginx.nix
     ./minecraft.nix
     ./media-stack.nix
+    ./nori.nix
     ./home-assistant
     ./backup.nix
     ./radicale.nix

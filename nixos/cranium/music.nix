@@ -1,7 +1,9 @@
 # Music without Spotify:
 #
 #   music.qwt.ch            Navidrome, plays what Lidarr on packardserver
-#                           puts into Media/Music
+#                           puts into Media/Music. In the browser this is
+#                           Nori (nixos/packardserver/nori.nix), Navidrome's
+#                           own page is music.qwt.ch/app
 #   stats.music.qwt.ch      Koito, Evelyn's listening stats
 #   stats-gf.music.qwt.ch   Koito, Evelyn's girlfriend's
 #

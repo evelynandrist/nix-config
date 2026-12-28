@@ -85,11 +85,15 @@
         forceSSL = true;
         root = "/persist/miau";
       };
-      # Navidrome and the two Koitos (nixos/cranium/music.nix)
+      # Navidrome, with Nori as its page in the browser (nori.nix), and the
+      # two Koitos (nixos/cranium/music.nix). What the apps call goes straight
+      # to Navidrome, so they play on without Nori. Navidrome's own page is
+      # /app.
       "music.qwt.ch" = {
 	enableACME = true;
 	forceSSL = true;
-	locations."/" = {
+	locations."/".proxyPass = "http://127.0.0.1:4534";
+	locations."~ ^/(app|api|auth|rest|share|ping)(/|$)" = {
 	  proxyPass = "http://cranium.internal.qwt.ch:4533";
 	  proxyWebsockets = true;
 	};
