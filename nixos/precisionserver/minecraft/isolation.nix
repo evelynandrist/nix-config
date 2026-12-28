@@ -3,8 +3,8 @@
 # download themselves every night, so assume it can be taken over.
 #
 # Network: it answers whoever connects, and may open connections to the
-# internet, but not to the home network, the VPN or this host itself. All
-# rules go by the user `minecraft`.
+# internet, but not to the home network, the VPN or this host itself, except
+# for its own Geyser port. All rules go by the user `minecraft`.
 #
 # Files: it sees the system read-only, and of /persist only its own folder.
 # /home is hidden and it has no privileges to gain (nix-minecraft sets that).
@@ -32,6 +32,9 @@ in {
     # Names: the one thing it may ask in the home network
     iptables -A minecraft-out -d ${router} -p udp --dport 53 -j RETURN
     iptables -A minecraft-out -d ${router} -p tcp --dport 53 -j RETURN
+    # Itself: MCXboxBroadcast hands everyone who joins through the friends tab
+    # to Geyser's signaling on loopback
+    iptables -A minecraft-out -d 127.0.0.1 -p tcp --dport 19132 -j RETURN
     ${lib.concatMapStrings (range: ''
       iptables -A minecraft-out -d ${range} -j REJECT
     '') closed}
