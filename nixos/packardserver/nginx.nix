@@ -93,6 +93,8 @@
 	enableACME = true;
 	forceSSL = true;
 	locations."/".proxyPass = "http://127.0.0.1:4534";
+	# without the slash its page looks for its scripts at Nori: blank
+	locations."= /app".return = "301 /app/";
 	locations."~ ^/(app|api|auth|rest|share|ping)(/|$)" = {
 	  proxyPass = "http://cranium.internal.qwt.ch:4533";
 	  proxyWebsockets = true;
