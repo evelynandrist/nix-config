@@ -47,8 +47,8 @@
 # in where: pool-access.nix.
 #
 # Snapshots: sanoid, daily, kept 30 days, of Backups/restic as on the TrueNAS
-# (what ../common/cranium-backup.nix relies on), and of Photos and Share
-# (new, Evelyn's decision). Media and Thalamus have none.
+# (what ../common/cranium-backup.nix relies on), and of Photos, Share and
+# Media (new, Evelyn's decision). Thalamus has none.
 # The TrueNAS's own auto-* snapshots are left alone and do not expire: delete
 # them by hand once the way back is no longer needed.
 #
@@ -111,6 +111,7 @@ in {
     };
     datasets = lib.genAttrs [
       "Neocortex/Backups/restic"
+      "Neocortex/Media"
       "Neocortex/Photos"
       "Neocortex/Share"
     ] (_: { useTemplate = [ "daily" ]; });
