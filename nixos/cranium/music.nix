@@ -26,9 +26,14 @@
 #
 # Old plays: a Spotify export named Streaming_History_Audio*.json in
 # /var/lib/koito*/import, then restart that Koito.
+#
+# Audiobooks are a second library in Navidrome, in Media/Audiobooks, where
+# Lidarr does not reach. Navidrome keeps its list of libraries in its
+# database: Settings, Libraries. Who sees one is set per user there.
 { config, lib, pkgs, ... }:
 let
   music = "/mnt/Neocortex/Media/Music";
+  audiobooks = "/mnt/Neocortex/Media/Audiobooks";
   navidromePort = 4533;
   scrobblePort = 4112;
   koitos = {
@@ -69,7 +74,12 @@ in {
   systemd.tmpfiles.settings.navidromeDirs.${music} = lib.mkForce { };
 
   systemd.services = {
-    navidrome.unitConfig.RequiresMountsFor = [ music ];
+    navidrome = {
+      unitConfig.RequiresMountsFor = [ music ];
+      # The module only lets Navidrome see MusicFolder. With the "-" it also
+      # starts without this folder; one made later needs a restart.
+      serviceConfig.BindReadOnlyPaths = [ "-${audiobooks}" ];
+    };
   } // lib.mapAttrs (name: port: {
     description = "Koito, listening stats (${name})";
     wants = [ "network-online.target" ];
