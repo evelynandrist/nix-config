@@ -132,7 +132,12 @@
   networking.firewall.allowedTCPPorts = [ 22 ];
 
   # What the phone reaches behind this host. Its backup comes here over ssh.
+  # ssh to the others is for repairs on the go.
   # nixpad reaches everything (../common/machines.nix), the iPad
   # only the shares here (samba.nix).
-  overlay.forward.phone = [{ to = "packardserver"; ports = [ 80 443 ]; }];
+  overlay.forward.phone = [
+    { to = "packardserver"; ports = [ 22 80 443 ]; }
+    { to = "dellserver"; ports = [ 22 ]; }
+    { to = "precisionserver"; ports = [ 22 ]; }
+  ];
 }
