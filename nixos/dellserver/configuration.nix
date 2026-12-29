@@ -15,7 +15,6 @@
     ../common/hardening.nix
     ../common/agent-access.nix
     ../common/performance-profile.nix
-    ../common/wifi-fallback.nix
 
     ./hardware-configuration.nix
 
@@ -99,10 +98,6 @@
     };
   };
 
-  # The address on the cable is set in ../common/fixed-address.nix. Wi-Fi is
-  # the fallback for the cable (../common/wifi-fallback.nix): AP_5GHz, saved
-  # once with nmcli under the same address. Its profile lives in /persist
-  # because it holds the password (../common/impermanence.nix).
   networking.hostName = "dellserver";
 
   users.users.${config.userConfig.username}.extraGroups = [ "network" "rfkill" "power" "wheel" ];

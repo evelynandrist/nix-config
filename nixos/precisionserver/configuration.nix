@@ -11,14 +11,8 @@
 # Windows on the Kioxia was still the way back, then moved over with
 # `btrfs replace`. The Samsung is now the agent's ~/bulk (below).
 #
-# No Ethernet port: Wi-Fi through NetworkManager, its connections persisted
-# (../common/impermanence.nix). A USB adapter (RTL8156, r8152) needs nothing.
-#
-# At home the host is 192.168.1.128, on any cable
-# (../common/fixed-address.nix) and in the home Wi-Fi profiles, which live
-# in /persist because they hold the passwords. Other networks get their
-# address by DHCP. Cable and Wi-Fi are never up together
-# (../common/wifi-fallback.nix).
+# No Ethernet port: the network comes through a USB adapter (RTL8156, r8152),
+# which needs no setup. Wi-Fi is off (../common/fixed-address.nix).
 {
   inputs,
   outputs,
@@ -34,14 +28,12 @@
     ../common/overlay.nix
     ../common/hardening.nix
     ../common/agent-access.nix
-    ../common/wifi-fallback.nix
     ../common/performance-profile.nix
     ../common/cranium-backup.nix
 
     ./hardware-configuration.nix
     ./userconfig.nix
     ./secureboot.nix
-    ./wifi-roam.nix
     ./minecraft
   ];
 
