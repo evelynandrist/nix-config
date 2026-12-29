@@ -15,6 +15,9 @@ in {
   # profile for yet, and at its first start that is before the one below
   # exists. The host then stays on whatever address the router gives it.
   networking.networkmanager.settings.main.no-auto-default = "*";
+  # Cable only. A saved Wi-Fi with the same address would keep the cable from
+  # connecting: NetworkManager refuses an address that something already uses.
+  networking.networkmanager.unmanaged = [ "type:wifi" ];
   networking.networkmanager.ensureProfiles.profiles.cable = {
     connection = {
       id = "cable";
