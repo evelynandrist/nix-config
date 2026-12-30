@@ -18,13 +18,12 @@ let
       (lib.concatMap (file: lib.strings.splitString "\n" (builtins.readFile "${file}"))
         [ cloudflareIPv4s cloudflareIPv6s ]);
 in {
-  # vault, books and the webmail are reached directly, budget and search
-  # through Cloudflare. Left open on purpose: the rickroll (rr,
-  # holysnit.ch). Mail itself (SMTP, IMAP) does not go
-  # through nginx and stays open to every country.
+  # The webmail is reached directly, search through Cloudflare. Left open on
+  # purpose: the rickroll (rr, holysnit.ch). Mail itself (SMTP, IMAP) does
+  # not go through nginx and stays open to every country.
   hardening.geoBlock = {
-    sites = [ "vault.qwt.ch" "books.qwt.ch" "mail.andrist.dev" ];
-    cloudflareSites = [ "budget.qwt.ch" "search.qwt.ch" ];
+    sites = [ "mail.andrist.dev" ];
+    cloudflareSites = [ "search.qwt.ch" ];
   };
 
   services.fail2ban.ignoreIP =
@@ -55,16 +54,6 @@ in {
 	  deny all; # block all remaining ips
 	'';
       };
-      "budget.qwt.ch" = {
-	locations."/" = {
-	  proxyPass = "http://127.0.0.1:31012";
-	};
-	extraConfig = ''
-	  ${allowCloudflareIPv4s}
-	  ${allowCloudflareIPv6s}
-	  deny all; # block all remaining ips
-	'';
-      };
       "search.qwt.ch" = {
 	locations."/" = {
 	  proxyPass = "http://127.0.0.1:8001";
@@ -85,28 +74,6 @@ in {
 	#   deny all; # block all remaining ips
 	# '';
  #      };
-      "vault.qwt.ch" = {
-	enableACME = true;
-	forceSSL = true;
-	locations."/" = {
-	  proxyPass = "http://127.0.0.1:8002";
-	  recommendedProxySettings = true;
-	};
-	extraConfig = ''
-	  client_max_body_size 500M;
-	'';
-      };
-      "books.qwt.ch" = {
-	enableACME = true;
-	forceSSL = true;
-	locations."/" = {
-	  proxyPass = "http://[::1]:8004";
-	  recommendedProxySettings = true;
-	};
-	extraConfig = ''
-	  client_max_body_size 500M;
-	'';
-      };
  #      "asf.qwt.ch" = {
 	# locations."/" = {
 	#   proxyPass = "http://127.0.0.1:1242";

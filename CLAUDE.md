@@ -10,9 +10,9 @@ private details in files or commit messages. Secrets go through sops-nix
 | --- | --- | --- |
 | `nixpad` | laptop (Hyprland) | Evelyn's own machine |
 | `dellserver` | home server | Paperless, Samba, the agent workspace (T3 Code, `nixos/dellserver/agent.nix`) |
-| `packardserver` | home server | nginx for `*.internal.qwt.ch`, Home Assistant, media |
+| `packardserver` | home server | nginx for `*.internal.qwt.ch`, Home Assistant, media, Vaultwarden |
 | `cranium` | NAS | ZFS pools, Immich, Jellyfin, Samba, the backup target of all hosts, the VPN |
-| `nixserver` | public VPS, `nixserver.qwt.ch` | mail, Vaultwarden |
+| `nixserver` | public VPS, `nixserver.qwt.ch` | mail, search |
 | `precisionserver` | laptop as a home server | the Minecraft server, closed off from the home network (skill `obstgarten`), heavy agent jobs |
 | `nixbook` | Mac (nix-darwin) | iOS builds |
 

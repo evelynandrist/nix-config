@@ -16,7 +16,7 @@ from scapy.layers.inet6 import IPv6, ICMPv6TimeExceeded
 ETH_P_IP6 = socket.htons(0x86dd)
 
 COUNT = 45
-PREFIX = "2a03:4000:5a:cd:dead:beef:cafe:"
+PREFIX = "2a03:4000:2a:117f:dead:beef:cafe:"
 
 def nftables_ttl_lte_expression(ttl):
     """
@@ -104,7 +104,7 @@ def main():
 
     parser = argparse.ArgumentParser(description='Fake traceroute generator')
     parser.add_argument('--count', help='Number of hops to generate')
-    parser.add_argument('--prefix', help='First 112 bits of the IPv6 addresses to be generated, e.g. 2a03:4000:5a:cd:dead:beef:cafe:')
+    parser.add_argument('--prefix', help='First 112 bits of the IPv6 addresses to be generated, e.g. 2a03:4000:2a:117f:dead:beef:cafe:')
     args = parser.parse_args()
     count = args.count if args.count is not None else COUNT
     prefix = args.prefix if args.prefix is not None else PREFIX

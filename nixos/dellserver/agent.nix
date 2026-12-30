@@ -178,7 +178,7 @@ in {
     packages = [ t3code pkgs.claude-code ];
   };
 
-  # The login of Evelyn's Actual Budget server (nixserver/actual-budget.nix),
+  # The login of Evelyn's Actual Budget server (packardserver/actual-budget.nix),
   # for the MCP server in repos/personal-finances. The one secret this user
   # can read: Actual has no narrower login, so only that MCP server's
   # read-only switch keeps a session from writing to the budget.
