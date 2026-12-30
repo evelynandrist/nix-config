@@ -139,6 +139,17 @@
         # uploads of large scans through the web UI
         extraConfig = "client_max_body_size 0;";
       };
+      # Obsidian's sync (nixos/cranium/livesync.nix). No body limit: photos
+      # are uploaded in batches. No buffering: the plugin keeps a request open
+      # and waits for changes on it, and its first download stalls with it.
+      "livesync.internal.qwt.ch" = internalSite {
+        upstream = "http://cranium.internal.qwt.ch:5984";
+        extraConfig = ''
+          client_max_body_size 0;
+          proxy_buffering off;
+          proxy_read_timeout 600s;
+        '';
+      };
       # T3 Code on dellserver (nixos/dellserver/agent.nix). The credential
       # endpoint for T3 Connect is always mounted; it is only for T3's own
       # tunnel, which is not used (publish-only), so nobody may reach it.
