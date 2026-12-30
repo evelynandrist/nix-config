@@ -28,6 +28,13 @@
     };
   };
 
+  # Over IPv4, mail leaves from 62.83.203.23. netcup's range is on
+  # Spamhaus's PBL, and receivers that use that list reject mail from it.
+  # Spamhaus took this address off on 2026-12-30 and says such an exclusion
+  # is valid for one year. If mail bounces with a Spamhaus reason, send the
+  # removal form again: check.spamhaus.org, "I am running my own mail
+  # server".
+  #
   # The host has three IPv6 addresses (configuration.nix). Receivers look up
   # the reverse name of the one a mail comes from, and only this one is
   # called mail.andrist.dev.
