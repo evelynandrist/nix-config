@@ -23,6 +23,8 @@
     ./home-assistant
     ./backup.nix
     ./radicale.nix
+    ./vaultwarden.nix
+    ./actual-budget.nix
 
     ./userconfig.nix
   ];

@@ -28,6 +28,11 @@
     };
   };
 
+  # The host has three IPv6 addresses (configuration.nix). Receivers look up
+  # the reverse name of the one a mail comes from, and only this one is
+  # called mail.andrist.dev.
+  services.postfix.settings.main.smtp_bind_address6 = "2a03:4000:2a:117f::25";
+
   services.roundcube = {
     enable = true;
     # this is the url of the vhost, not necessarily the same as the fqdn of

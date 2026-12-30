@@ -193,8 +193,9 @@
   # The agent copies the game in here.
   systemd.tmpfiles.rules = [ "d /persist/miau 0755 agent agent -" ];
 
-  # Everything public on this host. home and backup are defined in
-  # home-assistant/ and backup.nix.
+  # Everything public on this host. home, backup, vault and budget are
+  # defined in home-assistant/, backup.nix, vaultwarden.nix and
+  # actual-budget.nix.
   hardening.geoBlock.sites = [
     "photos.qwt.ch"
     "jellyfin.qwt.ch"
@@ -204,6 +205,8 @@
     "stats-gf.music.qwt.ch"
     "home.qwt.ch"
     "backup.qwt.ch"
+    "vault.qwt.ch"
+    "budget.qwt.ch"
     "miau.qwt.ch"
   ];
 

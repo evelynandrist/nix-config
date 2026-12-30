@@ -16,12 +16,9 @@
     ./fakeroute.nix
     ./nginx.nix
     ./searx.nix
-    ./vaultwarden.nix
-    ./calibre-web.nix
     # ./archisteamfarm.nix
     ./mailserver.nix
     # ./mediawiki-legends.nix
-    ./actual-budget.nix
     ./backup.nix
 
     ./userconfig.nix
@@ -55,22 +52,46 @@
 
   networking = {
     hostName = "nixserver";
+    # The address is written out: netcup has a DHCP server on this network,
+    # but dhcpcd got no answer from it (2026-12, the installer's
+    # NetworkManager did).
+    useDHCP = false;
     interfaces = {
+      ens3.ipv4.addresses = [
+        {
+          address = "62.83.203.23";
+          prefixLength = 22;
+        }
+      ];
+      # netcup routes the whole /64 here and hands out no address by itself.
+      # Each address has its reverse DNS name in the netcup panel.
       ens3.ipv6 = {
         addresses = [
+          # nixserver.qwt.ch
           {
-            address = "2a03:4000:5a:cd::";
+            address = "2a03:4000:2a:117f::";
             prefixLength = 64;
           }
+          # mail.andrist.dev, also the address mail leaves from
+          # (mailserver.nix)
           {
-            address = "2a03:4000:5a:cd:dead:beef:cafe:2d";
+            address = "2a03:4000:2a:117f::25";
+            prefixLength = 64;
+          }
+          # the last hop of the traceroute story (fakeroute.py)
+          {
+            address = "2a03:4000:2a:117f:dead:beef:cafe:2d";
             prefixLength = 64;
           }
         ];
       };
     };
-    defaultGateway6 = {        
-      address = "fe80::1"; 
+    defaultGateway = {
+      address = "62.83.200.1";
+      interface = "ens3";
+    };
+    defaultGateway6 = {
+      address = "fe80::1";
       interface = "ens3";
     };
   };
