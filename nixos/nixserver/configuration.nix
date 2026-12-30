@@ -96,6 +96,14 @@
     };
   };
 
+  # 4 GB of RAM: the services take 1 GB and evaluating this config during
+  # an upgrade another 1.7 GB (2026-12). Builds get what is left: one at a
+  # time, and past 1.2 GB their own memory goes to swap, not the mail
+  # server's. A soft limit on purpose: a hard one would kill a large build,
+  # and the server would stop upgrading.
+  nix.settings.max-jobs = 1;
+  systemd.services.nix-daemon.serviceConfig.MemoryHigh = "1200M";
+
   users.users.${config.userConfig.username}.extraGroups = [ "network" "rfkill" "power" "wheel" ];
 
   virtualisation.docker.enable = true;
