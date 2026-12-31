@@ -30,6 +30,13 @@
 # Audiobooks are a second library in Navidrome, in Media/Audiobooks, where
 # Lidarr does not reach. Navidrome keeps its list of libraries in its
 # database: Settings, Libraries. Who sees one is set per user there.
+#
+# Playlists are private or public in Navidrome, nothing in between. Patched
+# here: a private one whose description says @username is also seen and
+# played, not edited, by that user. Admins see every playlist anyway.
+#
+# The Navidrome account `agent` is an admin and belongs to the agent
+# (nixos/dellserver/agent.nix): only an admin can make playlists for others.
 { config, lib, pkgs, ... }:
 let
   music = "/mnt/Neocortex/Media/Music";
@@ -58,6 +65,11 @@ in {
 
   services.navidrome = {
     enable = true;
+    package = pkgs.navidrome.override {
+      navidrome-unwrapped = pkgs.navidrome-unwrapped.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ./navidrome-share-playlist.patch ];
+      });
+    };
     environmentFile = envFile "navidrome";
     settings = {
       Address = "0.0.0.0";
