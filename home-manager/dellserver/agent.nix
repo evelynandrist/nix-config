@@ -237,10 +237,6 @@ in {
       about 475 GB, for large files that aren't used much (datasets,
       archives, old build output). Builds, repos and anything that runs
       belong in `~`.
-    - The logins for the music stack are in `/run/secrets/music/`: Navidrome
-      (user `agent`), Lidarr, slskd. Never print them. Before using them,
-      read the rules in
-      `~/repos/personal-sidequests/2026-12-28_spotify-to-navidrome/README.md`.
   '';
 
   programs.git = {
