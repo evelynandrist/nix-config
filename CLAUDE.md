@@ -43,3 +43,7 @@ way.
 - GitHub Actions is off and must stay off (`nixos/dellserver/flake-update.nix`
   says why). Add no workflows.
 - `docs/` is gitignored: plans and notes there are local to one machine.
+- The logins for the music stack are on dellserver in `/run/secrets/music/`:
+  Navidrome (user `agent`), Lidarr, slskd. Never print them. Before using
+  them, read the rules in
+  `~/repos/personal-sidequests/2026-12-28_spotify-to-navidrome/README.md`.

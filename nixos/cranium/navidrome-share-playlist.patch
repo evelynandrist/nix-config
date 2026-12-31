@@ -1,0 +1,46 @@
+Share a private playlist with single people: whoever its comment names as
+@username sees and plays it too. Navidrome itself only knows private and
+public. Everyone's view of playlists goes through userFilter, and the checks
+for editing and deleting (core/playlists) only accept the owner and admins,
+so this one place is enough.
+
+diff --git a/persistence/playlist_repository.go b/persistence/playlist_repository.go
+index 0a513ba..a0e6178 100644
+--- a/persistence/playlist_repository.go
++++ b/persistence/playlist_repository.go
+@@ -7,6 +7,7 @@ import (
+ 	"errors"
+ 	"fmt"
+ 	"slices"
++	"strings"
+ 	"time"
+ 
+ 	. "github.com/Masterminds/squirrel"
+@@ -85,10 +86,26 @@ func (r *playlistRepository) userFilter(ctx context.Context) Sqlizer {
+ 	if user.IsAdmin {
+ 		return And{}
+ 	}
+-	return Or{
++	filter := Or{
+ 		Eq{"public": true},
+ 		Eq{"owner_id": user.ID},
+ 	}
++	if user.UserName != "" {
++		filter = append(filter, sharedWith(user.UserName))
++	}
++	return filter
++}
++
++var globEscaper = strings.NewReplacer("[", "[[]", "*", "[*]", "?", "[?]")
++
++// sharedWith matches the playlists whose comment names the user as @username. Only the owner and
++// admins can change a comment, and naming someone lets them read the playlist, never edit it.
++// The name has to stand alone: neither "@samantha" nor "me@sam" is @sam. lower() because
++// usernames ignore case, on both sides because SQLite's only knows ASCII.
++func sharedWith(userName string) Sqlizer {
++	const noNameChar = "[^a-z0-9_\u00c0-\u04ff-]"
++	pattern := "*" + noNameChar + "@" + globEscaper.Replace(userName) + noNameChar + "*"
++	return Expr("' ' || lower(playlist.comment) || ' ' GLOB lower(?)", pattern)
+ }
+ 
+ func (r *playlistRepository) CountAll(ctx context.Context, options ...model.QueryOptions) (int64, error) {
