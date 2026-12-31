@@ -179,10 +179,19 @@ in {
   };
 
   # The login of Evelyn's Actual Budget server (packardserver/actual-budget.nix),
-  # for the MCP server in repos/personal-finances. The one secret this user
-  # can read: Actual has no narrower login, so only that MCP server's
-  # read-only switch keeps a session from writing to the budget.
+  # for the MCP server in repos/personal-finances. Actual has no narrower
+  # login, so only that MCP server's read-only switch keeps a session from
+  # writing to the budget.
   sops.secrets."actual_mcp/server_password".owner = "agent";
+
+  # The music stack: the password of Navidrome's account `agent`, an admin
+  # (cranium/music.nix), and the API keys of Lidarr and slskd
+  # (packardserver/media-stack.nix). None of them has a narrower login.
+  # Lidarr's is the strongest: Lidarr can run programs on packardserver.
+  # These and the one above are all the secrets this user can read.
+  sops.secrets."music/agent_navidrome_password".owner = "agent";
+  sops.secrets."music/lidarr_api_key".owner = "agent";
+  sops.secrets."music/slskd_api_key".owner = "agent";
 
   # A user unit for every user with a session, which only `agent` has from
   # boot. setSocketVariable stays off: it would point Evelyn's `docker` at
